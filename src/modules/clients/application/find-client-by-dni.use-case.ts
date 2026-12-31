@@ -1,6 +1,7 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { CLIENT_REPOSITORY } from '../domain/client.repository';
 import { ClientRepository } from '../domain/client.repository';
+import { ClientNotFoundException } from '../domain/exceptions/client-not-found.exception';
 import { Client } from '../domain/client.entity';
 
 @Injectable()
@@ -12,14 +13,7 @@ export class FindClientByDniUseCase {
 
   async execute(dni: string): Promise<Client> {
     const client = await this.clientRepository.findByDni(dni);
-
-    // Si no existe, lanzamos un error 404 amigable
-    if (!client) {
-      throw new NotFoundException(
-        `No se encontró ningún cliente con el DNI: ${dni}`,
-      );
-    }
-
+    if (!client) throw new ClientNotFoundException();
     return client;
   }
 }

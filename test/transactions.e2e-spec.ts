@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -178,7 +178,7 @@ describe('Transacciones y concurrencia (e2e)', () => {
 
   it('si falla el historial, el cambio de estado se deshace', async () => {
     const orderId = await createOrder();
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     jest
       .spyOn(app.get(WorkOrderRepository, { strict: false }), 'saveHistory')
       .mockRejectedValueOnce(new Error('fallo simulado'));

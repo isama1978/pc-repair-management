@@ -7,6 +7,8 @@ import {
   JoinColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
+import { UserOrmEntity } from '../../../auth/infrastructure/persistence/user.orm-entity';
 import { ClientOrmEntity } from '../../../clients/infrastructure/persistence/client.orm-entity';
 
 @Entity('repair_orders')
@@ -26,6 +28,10 @@ export class WorkOrderOrmEntity {
 
   @Column({ name: 'technician_id', nullable: true })
   technicianId?: string;
+
+  @ManyToOne(() => UserOrmEntity)
+  @JoinColumn({ name: 'technician_id' })
+  technician?: UserOrmEntity | null;
 
   @Column({ name: 'equipment_type' })
   equipmentType: string;
@@ -57,10 +63,7 @@ export class WorkOrderOrmEntity {
     name: 'labor_cost',
     precision: 12,
     scale: 2,
-    transformer: {
-      to: (value: number) => value,
-      from: (value: string) => parseFloat(value),
-    },
+    transformer: numericTransformer,
   })
   laborCost: number;
 
@@ -70,10 +73,7 @@ export class WorkOrderOrmEntity {
     name: 'total_amount',
     precision: 12,
     scale: 2,
-    transformer: {
-      to: (value: number) => value,
-      from: (value: string) => parseFloat(value),
-    },
+    transformer: numericTransformer,
   })
   totalAmount: number;
 

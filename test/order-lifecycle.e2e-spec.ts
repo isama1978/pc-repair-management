@@ -43,7 +43,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
       reportedFailure: 'No enciende',
       laborCost: 100,
     }).expect(201);
-    return body.data.props.id as string;
+    return body.id as string;
   };
 
   const setStatus = (id: string, status: string, user = 'owner') =>
@@ -123,7 +123,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
     expect(await statusOf(id)).toBe('ENTREGADO');
     const { body } = await send('get', `/orders/${id}/history`).expect(200);
     expect(body).toHaveLength(6);
-    expect(body[0].props).toMatchObject({
+    expect(body[0]).toMatchObject({
       previousStatus: 'LISTO',
       newStatus: 'ENTREGADO',
     });

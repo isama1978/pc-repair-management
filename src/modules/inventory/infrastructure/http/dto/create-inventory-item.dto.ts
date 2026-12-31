@@ -4,23 +4,23 @@ import {
   IsOptional,
   IsInt,
   IsNumber,
-  MaxLength,
 } from 'class-validator';
+import { MaxChars } from '../../../../../common/validation/decorators';
 
 export class CreateInventoryItemDto {
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxChars(100)
   nameKey: string; // Clave única para internacionalización
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxChars(50)
   sku: string; // SKU único para identificar el inventario
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100)
+  @MaxChars(50)
   category: string; // Categoría del inventario (ej. 'hardware', 'software')
 
   @IsInt()

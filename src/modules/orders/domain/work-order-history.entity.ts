@@ -17,7 +17,7 @@ export interface OrderHistoryProps {
 }
 
 export class OrderHistory {
-  constructor(public readonly props: OrderHistoryProps) {}
+  constructor(private readonly props: OrderHistoryProps) {}
 
   /** Registra el estado actual de la orden junto con una copia de sus datos. */
   static fromOrder(
@@ -38,6 +38,9 @@ export class OrderHistory {
     });
   }
 
+  get id() {
+    return this.props.id;
+  }
   get orderId() {
     return this.props.orderId;
   }

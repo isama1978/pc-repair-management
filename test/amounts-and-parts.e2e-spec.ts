@@ -46,7 +46,7 @@ describe('Importes y repuestos (e2e)', () => {
   // Orden en diagnóstico, lista para recibir repuestos.
   const createOrder = async () => {
     const { body } = await send('post', '/orders', orderData()).expect(201);
-    const id = body.data.props.id as string;
+    const id = body.id as string;
     await send('patch', `/orders/${id}`, {
       status: 'DIAGNOSTICANDO',
       notes: 'prueba',
@@ -59,7 +59,7 @@ describe('Importes y repuestos (e2e)', () => {
       201,
     );
     const { body } = await send('get', `/orders/${orderId}/parts`).expect(200);
-    return body.at(-1).props.id as string;
+    return body.at(-1).id as string;
   };
 
   const state = async (orderId: string) => {
@@ -172,7 +172,10 @@ describe('Importes y repuestos (e2e)', () => {
         `/orders/${id}/parts/${first}`,
       ).expect(200);
 
-      expect(body).toMatchObject({ newTotal: 200.5, currentStock: 8 });
+      expect(body).toMatchObject({
+        totalAmount: 200.5,
+        parts: [{ quantity: 2 }],
+      });
       expect(await state(id)).toEqual({ total: 200.5, stock: 8, parts: 1 });
     });
 

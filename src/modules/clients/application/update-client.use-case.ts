@@ -4,7 +4,7 @@ import { CLIENT_REPOSITORY } from '../domain/client.repository';
 // 2. Importamos la INTERFAZ (solo como tipo para TypeScript)
 import { ClientRepository } from '../domain/client.repository';
 import { UpdateClientDto } from '../infrastructure/http/dto/update-client-dto';
-import { EntityNotFoundException } from '../../common/domain/exceptions/EntityNotFoundException';
+import { ClientNotFoundException } from '../domain/exceptions/client-not-found.exception';
 
 @Injectable()
 export class UpdateClientUseCase {
@@ -16,7 +16,7 @@ export class UpdateClientUseCase {
   async execute(id: string, updateClientDto: UpdateClientDto): Promise<Client> {
     const client = await this.clientRepository.findById(id);
     if (!client) {
-      throw new EntityNotFoundException('Cliente', id);
+      throw new ClientNotFoundException();
     }
     client.update(updateClientDto);
     await this.clientRepository.update(client);

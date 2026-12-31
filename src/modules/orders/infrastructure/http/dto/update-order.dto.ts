@@ -1,26 +1,23 @@
+import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import {
-  IsEnum,
-  IsNotEmpty,
-  IsNumber,
-  IsOptional,
-  IsString,
-  MinLength,
-} from 'class-validator';
+  IsIsoDate,
+  IsOneOf,
+  MaxChars,
+  MinChars,
+} from '../../../../../common/validation/decorators';
 import { WorkOrderStatus } from '../../../domain/work-order.entity';
 
 export class UpdateOrderDto {
-  @IsEnum(WorkOrderStatus, {
-    message: 'The status provided is not valid for a repair order.',
-  })
+  @IsOneOf(WorkOrderStatus)
   @IsOptional()
   status?: WorkOrderStatus;
 
   @IsString()
   @IsNotEmpty()
-  @MinLength(5, { message: 'Note must be at least 5 characters long' })
+  @MinChars(5)
   notes: string;
 
-  @IsString()
+  @IsIsoDate()
   @IsOptional()
   deliveryDate?: Date; // Fecha de entrega prevista
 
@@ -34,6 +31,7 @@ export class UpdateOrderDto {
 
   @IsString()
   @IsOptional()
+  @MaxChars(100)
   serialNumber?: string;
 
   @IsString()

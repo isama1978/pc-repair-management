@@ -24,12 +24,12 @@ export class RemovePartFromOrderUseCase {
     orderId: string;
     orderPartId: string;
     actor: Actor;
-  }) {
-    return this.unitOfWork.run(async () => {
+  }): Promise<void> {
+    await this.unitOfWork.run(async () => {
       // Primero la orden y después el repuesto, igual que al agregar. Con la
       // orden bloqueada, nadie más puede quitar el mismo repuesto a la vez.
       const order = await this.orderRepo.findByIdForUpdate(orderId);
-      if (!order) throw new OrderNotFoundException(orderId);
+      if (!order) throw new OrderNotFoundException();
       order.ensureCanBeModifiedBy(actor);
       order.ensureCanChangeParts();
 
@@ -49,12 +49,6 @@ export class RemovePartFromOrderUseCase {
         await this.orderPartsRepo.sumTotalByOrderId(orderId),
       );
       await this.orderRepo.update(order);
-
-      return {
-        message: 'Part removed and stock restored',
-        newTotal: order.totalAmount,
-        currentStock: item?.stock,
-      };
     });
   }
 }

@@ -16,11 +16,11 @@ export class CancelOrderUseCase {
     private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
-  async execute(orderId: string, actor: Actor, notes?: string) {
-    return await this.unitOfWork.run(async () => {
+  async execute(orderId: string, actor: Actor, notes?: string): Promise<void> {
+    await this.unitOfWork.run(async () => {
       // 1. Validar la orden
       const order = await this.orderRepo.findByIdForUpdate(orderId);
-      if (!order) throw new OrderNotFoundException(orderId);
+      if (!order) throw new OrderNotFoundException();
       order.ensureCanBeModifiedBy(actor);
 
       const oldStatus = order.status; // 👈 Guardamos el estado previo para el historial
@@ -54,12 +54,6 @@ export class CancelOrderUseCase {
           notes: notes || 'Orden cancelada: repuestos devueltos al stock',
         }),
       );
-
-      return {
-        message: 'Order cancelled, parts returned to stock and history logged',
-        partsRestored: assignedParts.length,
-        newTotal: order.totalAmount,
-      };
     });
   }
 }

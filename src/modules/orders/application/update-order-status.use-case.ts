@@ -15,9 +15,13 @@ export class UpdateOrderStatusUseCase {
     private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
-  async execute(orderId: string, actor: Actor, data: Partial<UpdateOrderDto>) {
+  async execute(
+    orderId: string,
+    actor: Actor,
+    data: Partial<UpdateOrderDto>,
+  ): Promise<void> {
     // La orden y su historial se guardan juntos o no se guardan.
-    return this.unitOfWork.run(() => this.update(orderId, actor, data));
+    await this.unitOfWork.run(() => this.update(orderId, actor, data));
   }
 
   private async update(
@@ -26,7 +30,7 @@ export class UpdateOrderStatusUseCase {
     data: Partial<UpdateOrderDto>,
   ) {
     const order = await this.repository.findByIdForUpdate(orderId);
-    if (!order) throw new OrderNotFoundException(orderId);
+    if (!order) throw new OrderNotFoundException();
     order.ensureCanBeModifiedBy(actor);
 
     const oldStatus = order.status;
@@ -56,7 +60,5 @@ export class UpdateOrderStatusUseCase {
         notes: notes || 'Actualización de información',
       }),
     );
-
-    return order;
   }
 }

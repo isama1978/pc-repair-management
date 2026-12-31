@@ -8,7 +8,6 @@ export interface OrderPartProps {
   partId: string;
   quantity: number;
   priceAtSnapshot: number; // El precio que tenía el repuesto al momento del uso
-  subtotal?: number; // Opcional: para mostrar en el historial sin hacer un JOIN extra
   partName?: string; // Opcional: para mostrar en el historial sin hacer un JOIN extra
 }
 
@@ -32,11 +31,9 @@ export class OrderPart {
   get priceAtSnapshot() {
     return this.props.priceAtSnapshot;
   }
-  // En el getter de la clase OrderPart
   get subtotal() {
-    // Si no viene en props, lo calculamos al vuelo
     return (
-      this.props.subtotal || this.props.quantity * this.props.priceAtSnapshot
+      Math.round(this.props.quantity * this.props.priceAtSnapshot * 100) / 100
     );
   }
   get partName() {

@@ -1,4 +1,17 @@
 {
+  "VALIDATION_ERROR": "Some of the data is invalid. Check the details of each field.",
+  "INVALID_DATA": "One of the values sent is not valid.",
+  "INVALID_ID": "The identifier in the URL is not valid.",
+  "INVALID_STATUS": "The requested status does not exist.",
+  "BAD_REQUEST": "The request is not valid.",
+  "PAYLOAD_TOO_LARGE": "The request is too large.",
+  "ROUTE_NOT_FOUND": "The requested URL does not exist.",
+  "UNAUTHORIZED": "You need to log in.",
+  "FORBIDDEN": "You do not have permission to do this.",
+  "INVALID_CREDENTIALS": "The email or password is incorrect.",
+  "DNI_ALREADY_EXISTS": "A client with DNI {dni} already exists.",
+  "SKU_ALREADY_EXISTS": "An item with SKU {sku} already exists.",
+
   "CLIENT_ID_REQUIRED": "The client ID is mandatory to create an order.",
   "EQUIPMENT_BRAND_REQUIRED": "The equipment brand is mandatory.",
   "EQUIPMENT_TYPE_REQUIRED": "The equipment type (Laptop, PC, etc.) is required.",
@@ -26,6 +39,5 @@
   "ORDER_NOT_ASSIGNED_TO_USER": "You can only modify orders assigned to you.",
   "CANNOT_UPDATE_DELIVERED_ORDER": "This order is already delivered and cannot be modified.",
 
-  "DATABASE_ERROR": "A technical error occurred while saving the data.",
   "INTERNAL_SERVER_ERROR": "An unexpected error occurred. Please contact support."
 }

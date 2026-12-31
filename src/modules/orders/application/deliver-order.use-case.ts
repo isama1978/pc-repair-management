@@ -12,10 +12,10 @@ export class DeliverOrderUseCase {
     private readonly orderRepo: WorkOrderRepository,
   ) {}
 
-  async execute(orderId: string, actor: Actor, notes?: string) {
-    return this.unitOfWork.run(async () => {
+  async execute(orderId: string, actor: Actor, notes?: string): Promise<void> {
+    await this.unitOfWork.run(async () => {
       const order = await this.orderRepo.findByIdForUpdate(orderId);
-      if (!order) throw new OrderNotFoundException(orderId);
+      if (!order) throw new OrderNotFoundException();
       order.ensureCanBeModifiedBy(actor);
 
       const previousStatus = order.status;
@@ -29,8 +29,6 @@ export class DeliverOrderUseCase {
           notes: notes || 'Equipo entregado al cliente',
         }),
       );
-
-      return { message: 'Order delivered', status: order.status };
     });
   }
 }

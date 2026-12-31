@@ -18,6 +18,8 @@ export { WorkOrderStatus };
 
 export interface WorkOrderProps {
   id?: string;
+  /** Número de orden legible. Lo asigna la base. */
+  folio?: number;
   clientId: string;
   clientName?: string;
   equipmentType: string;
@@ -30,6 +32,7 @@ export interface WorkOrderProps {
   laborCost?: number;
   totalAmount?: number;
   technicianId?: string;
+  technicianName?: string;
   createdAt?: Date;
   updatedAt?: Date;
   deliveryDate?: Date;
@@ -39,7 +42,7 @@ export interface WorkOrderProps {
 /** Datos para abrir una orden. El estado y el total los define el dominio. */
 export type NewWorkOrderProps = Omit<
   WorkOrderProps,
-  'id' | 'status' | 'totalAmount'
+  'id' | 'folio' | 'status' | 'totalAmount'
 >;
 
 const ensureValidLaborCost = (laborCost?: number | null) => {
@@ -190,6 +193,9 @@ export class WorkOrder {
   get id() {
     return this.props.id;
   }
+  get folio() {
+    return this.props.folio;
+  }
   get status() {
     return this.props.status || WorkOrderStatus.RECEIVED;
   }
@@ -225,6 +231,9 @@ export class WorkOrder {
   }
   get technicianId() {
     return this.props.technicianId;
+  }
+  get technicianName() {
+    return this.props.technicianName;
   }
   get createdAt() {
     return this.props.createdAt;

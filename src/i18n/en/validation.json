@@ -1,0 +1,13 @@
+{
+  "isString": "Must be a text.",
+  "isNotEmpty": "Is required.",
+  "isEmail": "Must be a valid email address.",
+  "isUuid": "Must be a valid identifier.",
+  "isInt": "Must be a whole number.",
+  "isNumber": "Must be a number with up to 2 decimal places.",
+  "isDate": "Must be a valid ISO 8601 date, for example 2026-03-15.",
+  "isEnum": "Must be one of these values: {values}.",
+  "maxLength": "Cannot be longer than {max} characters.",
+  "minLength": "Must be at least {min} characters long.",
+  "whitelistValidation": "This field is not allowed."
+}

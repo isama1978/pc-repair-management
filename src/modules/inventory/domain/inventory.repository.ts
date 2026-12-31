@@ -7,7 +7,7 @@ export abstract class InventoryRepository {
   abstract findByIdForUpdate(id: string): Promise<InventoryItem | null>;
   abstract findBySku(sku: string): Promise<InventoryItem | null>;
   abstract findAll(): Promise<InventoryItem[]>;
-  abstract save(item: InventoryItem): Promise<void>;
+  abstract save(item: InventoryItem): Promise<InventoryItem>;
   abstract update(item: InventoryItem): Promise<void>;
   abstract delete(id: string): Promise<void>;
   abstract findByOrderId(orderId: string): Promise<InventoryItem[]>;
