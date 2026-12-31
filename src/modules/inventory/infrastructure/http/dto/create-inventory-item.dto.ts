@@ -5,7 +5,7 @@ import {
   IsInt,
   IsNumber,
 } from 'class-validator';
-import { MaxChars } from '../../../../../common/validation/decorators';
+import { MaxChars } from '../../../../../shared/infrastructure/http/validation/decorators';
 
 export class CreateInventoryItemDto {
   @IsString()

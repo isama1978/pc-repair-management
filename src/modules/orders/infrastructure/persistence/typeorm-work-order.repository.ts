@@ -6,8 +6,8 @@
 import { Injectable } from '@nestjs/common';
 import { And, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 import { ClientNotFoundException } from '../../../clients/domain/exceptions/client-not-found.exception';
-import { isForeignKeyViolation } from '../../../common/infrastructure/postgres-errors';
-import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
+import { isForeignKeyViolation } from '../../../../shared/infrastructure/persistence/postgres-errors';
+import { TypeOrmUnitOfWork } from '../../../../shared/infrastructure/persistence/typeorm-unit-of-work';
 import {
   OrderFilters,
   OrderPage,
@@ -18,7 +18,7 @@ import { WorkOrder, WorkOrderStatus } from '../../domain/work-order.entity';
 import { WorkOrderOrmEntity } from './work-order.orm-entity';
 import { WorkOrderHistoryOrmEntity } from './work-order-history.orm-entity';
 import { OrderHistory } from '../../domain/work-order-history.entity';
-import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
+import { InvalidDomainValueException } from '../../../../shared/domain/exceptions/invalid-domain-value.exception';
 
 const RELATIONS = ['client', 'technician'];
 
@@ -91,16 +91,15 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
       equipmentType: order.equipmentType,
       brand: order.brand,
       model: order.model,
-      serialNumber: order.serialNumber, // <--- Faltaba
-      aestheticCondition: order.aestheticCondition, // <--- Faltaba
+      serialNumber: order.serialNumber,
+      aestheticCondition: order.aestheticCondition,
       reportedFailure: order.reportedFailure,
-      technicalDiagnosis: order.technicalDiagnosis, // <--- Faltaba
+      technicalDiagnosis: order.technicalDiagnosis,
       laborCost: order.laborCost,
       totalAmount: order.totalAmount,
       technicianId: order.technicianId,
       status: order.status,
-      deliveryDate: order.deliveryDate, // <--- Faltaba
-      // createdAt no hace falta pasarlo si usas @CreateDateColumn, Postgres lo pone solo
+      deliveryDate: order.deliveryDate,
     });
 
     try {
@@ -117,48 +116,36 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
     if (!order.id) {
       throw new InvalidDomainValueException('ORDER_ID_REQUIRED_FOR_UPDATE');
     }
-    const updateData: any = {};
-    if (order.status !== undefined) updateData.status = order.status;
-    if (order.laborCost !== undefined) updateData.laborCost = order.laborCost;
-    if (order.totalAmount !== undefined)
-      updateData.totalAmount = order.totalAmount;
-    if (order.technicianId !== undefined)
-      updateData.technicianId = order.technicianId;
-    if (order.deliveryDate !== undefined)
-      updateData.deliveryDate = order.deliveryDate;
-    if (order.deliveredAt !== undefined)
-      updateData.deliveredAt = order.deliveredAt;
-    if (order.cancellationReason !== undefined)
-      updateData.cancellationReason = order.cancellationReason;
-    if (order.technicalDiagnosis !== undefined)
-      updateData.technicalDiagnosis = order.technicalDiagnosis;
-    if (order.serialNumber !== undefined)
-      updateData.serialNumber = order.serialNumber; // <--- Añadido
-    if (order.aestheticCondition !== undefined)
-      updateData.aestheticCondition = order.aestheticCondition; // <--- Añadido
-    if (order.reportedFailure !== undefined)
-      updateData.reportedFailure = order.reportedFailure;
-    if (order.serialNumber !== undefined)
-      updateData.serialNumber = order.serialNumber; // <--- Añadido
-    if (order.aestheticCondition !== undefined)
-      updateData.aestheticCondition = order.aestheticCondition;
-    await this.typeOrmRepository.update(order.id, updateData);
+    // TypeORM no modifica las columnas con valor undefined; null las borra.
+    await this.typeOrmRepository.update(order.id, {
+      status: order.status,
+      equipmentType: order.equipmentType,
+      brand: order.brand,
+      model: order.model,
+      serialNumber: order.serialNumber,
+      aestheticCondition: order.aestheticCondition,
+      technicalDiagnosis: order.technicalDiagnosis,
+      laborCost: order.laborCost,
+      totalAmount: order.totalAmount,
+      deliveryDate: order.deliveryDate,
+      deliveredAt: order.deliveredAt,
+      cancellationReason: order.cancellationReason,
+    });
   }
 
   async saveHistory(history: OrderHistory): Promise<void> {
-    // Ahora TypeScript reconocerá 'orderId' porque está en la clase de arriba
     const historyEntity = this.typeOrmHistoryRepository.create({
       orderId: history.orderId,
       userId: history.userId,
       previousStatus: history.previousStatus,
       newStatus: history.newStatus,
-      notes: history.notes, // O history.notes si lo agregaste al dominio
-      serialNumber: history.serialNumber, // <--- Añadido
-      aestheticCondition: history.aestheticCondition, // <--- Añadido
+      notes: history.notes,
+      serialNumber: history.serialNumber,
+      aestheticCondition: history.aestheticCondition,
       reportedFailure: history.reportedFailure,
-      laborCost: history.laborCost, // <--- Añadido
-      totalAmount: history.totalAmount, // <--- Añadido
-      technicalDiagnosis: history.technicalDiagnosis, // <--- Añadido
+      laborCost: history.laborCost,
+      totalAmount: history.totalAmount,
+      technicalDiagnosis: history.technicalDiagnosis,
       changedAt: history.createdAt, // Sincronizamos el nombre del dominio con el del ORM
     });
     await this.typeOrmHistoryRepository.save(historyEntity);
@@ -179,12 +166,12 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
           previousStatus: orm.previousStatus ?? undefined,
           newStatus: orm.newStatus,
           notes: orm.notes,
-          serialNumber: orm.serialNumber ?? undefined, // <--- Añadido
-          aestheticCondition: orm.aestheticCondition ?? undefined, // <--- Añadido
-          reportedFailure: orm.reportedFailure ?? undefined, // <--- Añadido
-          laborCost: orm.laborCost ?? undefined, // <--- Añadido
-          totalAmount: orm.totalAmount ?? undefined, // <--- Añadido
-          technicalDiagnosis: orm.technicalDiagnosis ?? undefined, // <--- Añadido
+          serialNumber: orm.serialNumber ?? undefined,
+          aestheticCondition: orm.aestheticCondition ?? undefined,
+          reportedFailure: orm.reportedFailure ?? undefined,
+          laborCost: orm.laborCost ?? undefined,
+          totalAmount: orm.totalAmount ?? undefined,
+          technicalDiagnosis: orm.technicalDiagnosis ?? undefined,
           createdAt: orm.changedAt, // Sincronizamos el nombre del dominio con el del ORM
         }),
     );

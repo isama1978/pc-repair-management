@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
+import { TypeOrmUnitOfWork } from '../../../../shared/infrastructure/persistence/typeorm-unit-of-work';
 import { OrderPartsRepository } from '../../domain/order-parts.repository';
 import { OrderPart } from '../../domain/order-part.entity';
 import { OrderPartOrmEntity } from './order-part.orm-entity';
@@ -50,9 +50,9 @@ export class TypeOrmOrderPartsRepository implements OrderPartsRepository {
       .createQueryBuilder('op')
       .select('SUM(op.quantity * op.price_at_snapshot)', 'total')
       .where('op.order_id = :orderId', { orderId })
-      .getRawOne();
+      .getRawOne<{ total: string | null }>();
 
-    return parseFloat(result.total) || 0;
+    return Number(result?.total ?? 0);
   }
 
   private toDomain(orm: OrderPartOrmEntity): OrderPart {

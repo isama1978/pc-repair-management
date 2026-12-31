@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
 } from 'typeorm';
-import { UserRole } from '../../domain/user.entity';
+import { UserRole } from '../../../../shared/domain/user-role';
 
 @Entity('users')
 export class UserOrmEntity {

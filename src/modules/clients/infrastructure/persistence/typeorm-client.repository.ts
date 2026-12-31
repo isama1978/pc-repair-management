@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Page, PageRequest } from '../../../common/domain/page';
-import { contains } from '../../../common/infrastructure/contains';
-import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
+import { Page, PageRequest } from '../../../../shared/domain/page';
+import { contains } from '../../../../shared/infrastructure/persistence/contains';
+import { isUniqueViolation } from '../../../../shared/infrastructure/persistence/postgres-errors';
 import { Client } from '../../domain/client.entity';
 import {
   ClientFilters,

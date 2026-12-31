@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PageRequest } from '../../common/domain/page';
+import { PageRequest } from '../../../shared/domain/page';
 import { InventoryItemNotFoundException } from '../domain/exceptions/inventory-item-not-found.exception';
 import { InventoryItem } from '../domain/inventory-item.entity';
 import {

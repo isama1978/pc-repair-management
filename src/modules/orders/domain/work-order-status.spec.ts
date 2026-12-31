@@ -1,4 +1,4 @@
-import { UserRole } from '../../auth/domain/user.entity';
+import { UserRole } from '../../../shared/domain/user-role';
 import { WorkOrderStatus as S } from './work-order-status';
 import { WorkOrder } from './work-order.entity';
 
@@ -74,7 +74,7 @@ describe('Máquina de estados de la orden', () => {
 
   it.each([S.DELIVERED, S.CANCELLED])('no permite editar en %s', (status) => {
     expect(() =>
-      orderIn(status).updateTechnicalData({ technicalDiagnosis: 'x' }),
+      orderIn(status).updateDetails({ technicalDiagnosis: 'x' }),
     ).toThrow(/^CANNOT_UPDATE/);
   });
 

@@ -25,9 +25,13 @@ export default tseslint.config(
     },
   },
   {
+    // Las respuestas de los tests e2e no tienen tipo.
+    files: ['test/**/*.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
+  {
     rules: {
       // --- REGALAS RELAJADAS ---
-      '@typescript-eslint/no-explicit-any': 'off', // Permite usar 'any' cuando sea necesario
       '@typescript-eslint/no-unsafe-assignment': 'off', // No molesta al asignar variables
       '@typescript-eslint/no-unsafe-member-access': 'off', // No molesta al acceder a propiedades de un 'any'
       '@typescript-eslint/no-unsafe-call': 'off', // No molesta al llamar funciones de un 'any'

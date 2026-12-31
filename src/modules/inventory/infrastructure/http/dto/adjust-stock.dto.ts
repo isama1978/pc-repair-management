@@ -3,7 +3,7 @@ import {
   MaxChars,
   MinChars,
   Trim,
-} from '../../../../../common/validation/decorators';
+} from '../../../../../shared/infrastructure/http/validation/decorators';
 
 export class AdjustStockDto {
   // Que sea mayor a cero lo valida el dominio.

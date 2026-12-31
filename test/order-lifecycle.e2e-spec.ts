@@ -4,8 +4,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configureApp } from './../src/app.setup';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 
 describe('Ciclo de vida de una orden (e2e)', () => {
   let app: INestApplication<App>;
@@ -49,7 +49,12 @@ describe('Ciclo de vida de una orden (e2e)', () => {
   };
 
   const setStatus = (id: string, status: string, user = 'owner') =>
-    send('patch', `/orders/${id}?lang=es`, { status, notes: 'prueba' }, user);
+    send(
+      'patch',
+      `/orders/${id}/status?lang=es`,
+      { status, notes: 'prueba' },
+      user,
+    );
 
   const advance = async (id: string, ...statuses: string[]) => {
     for (const status of statuses) await setStatus(id, status).expect(200);
@@ -148,7 +153,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
     expect(await statusOf(id)).toBe('RECIBIDO');
   });
 
-  it('no permite cancelar ni entregar desde la edición general', async () => {
+  it('no permite cancelar ni entregar desde el cambio de estado general', async () => {
     const id = await createOrder();
     await advance(id, 'DIAGNOSTICANDO');
     const before = await stock();
@@ -197,5 +202,100 @@ describe('Ciclo de vida de una orden (e2e)', () => {
     expect(await statusOf(id)).toBe('DIAGNOSTICANDO');
 
     await setStatus(id, 'PRESUPUESTADO', 'admin').expect(200);
+  });
+
+  describe('diagnóstico y datos del equipo', () => {
+    const edit = (id: string, body: object, user = 'owner') =>
+      send('patch', `/orders/${id}`, { notes: 'prueba', ...body }, user);
+
+    it('guarda los datos y los deja en el historial, sin tocar el estado', async () => {
+      const id = await createOrder();
+      const details = {
+        equipmentType: 'Laptop',
+        brand: 'HP',
+        model: 'G5',
+        serialNumber: 'SN-1',
+        aestheticCondition: 'Rayada',
+        technicalDiagnosis: 'Fuente quemada',
+        laborCost: 150,
+      };
+      const { body } = await edit(id, details).expect(200);
+
+      expect(body).toMatchObject({
+        ...details,
+        status: 'RECIBIDO',
+        totalAmount: 150,
+      });
+      const history = await send('get', `/orders/${id}/history`).expect(200);
+      expect(history.body[0]).toMatchObject({
+        previousStatus: 'RECIBIDO',
+        newStatus: 'RECIBIDO',
+        technicalDiagnosis: 'Fuente quemada',
+        notes: 'prueba',
+      });
+    });
+
+    it.each([
+      ['status', 'DIAGNOSTICANDO'],
+      ['totalAmount', 1],
+      ['reportedFailure', 'otra'],
+      ['laborCost', null],
+      ['brand', null],
+      ['equipmentType', ' '],
+      ['notes', 'no'],
+    ])('rechaza %s = %p y no guarda nada', async (field, value) => {
+      const id = await createOrder();
+      const { body } = await edit(id, {
+        technicalDiagnosis: 'x',
+        [field]: value,
+      }).expect(400);
+
+      expect(body.details[0].field).toBe(field);
+      const order = (await send('get', `/orders/${id}`).expect(200)).body;
+      expect(order).toMatchObject({
+        status: 'RECIBIDO',
+        technicalDiagnosis: null,
+        totalAmount: 100,
+      });
+    });
+
+    it('lo que no se envía no cambia, y null borra', async () => {
+      const id = await createOrder();
+      await edit(id, { serialNumber: 'SN-1', technicalDiagnosis: 'x' });
+      const { body } = await edit(id, { serialNumber: null }).expect(200);
+
+      expect(body).toMatchObject({
+        serialNumber: null,
+        technicalDiagnosis: 'x',
+        laborCost: 100,
+      });
+    });
+
+    it('solo edita el técnico asignado o un administrador', async () => {
+      const id = await createOrder();
+      await edit(id, {}, 'other').expect(403);
+      await edit(id, {}, 'admin').expect(200);
+    });
+
+    it('una orden cancelada no se edita', async () => {
+      const id = await createOrder();
+      await send('patch', `/orders/${id}/cancel`, { reason }).expect(200);
+      const { body } = await edit(id, { technicalDiagnosis: 'x' }).expect(400);
+      expect(body.code).toBe('CANNOT_UPDATE_CANCELLED_ORDER');
+    });
+  });
+
+  it('el cambio de estado no acepta otros datos ni repetir el actual', async () => {
+    const id = await createOrder();
+    await send('patch', `/orders/${id}/status`, {
+      status: 'DIAGNOSTICANDO',
+      notes: 'prueba',
+      laborCost: 1,
+    }).expect(400);
+    await send('patch', `/orders/${id}/status`, { notes: 'prueba' }).expect(
+      400,
+    );
+    await setStatus(id, 'RECIBIDO').expect(400);
+    expect(await statusOf(id)).toBe('RECIBIDO');
   });
 });

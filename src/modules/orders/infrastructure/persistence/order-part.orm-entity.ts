@@ -5,8 +5,8 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
-import { InventoryItemOrmEntity } from '../../../inventory/infrastructure/persistance/inventory-item.orm-entity';
+import { numericTransformer } from '../../../../shared/infrastructure/persistence/numeric.transformer';
+import { InventoryItemOrmEntity } from '../../../inventory/infrastructure/persistence/inventory-item.orm-entity';
 
 @Entity('order_parts')
 export class OrderPartOrmEntity {

@@ -1,4 +1,4 @@
-import { UserRole } from '../../domain/user.entity';
+import { UserRole } from '../../../../shared/domain/user-role';
 
 export interface TokenPayload {
   sub: string;

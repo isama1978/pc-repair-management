@@ -7,12 +7,12 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { Roles } from '../../../../common/decorators/roles.decorator';
-import { ParseIdPipe } from '../../../../common/validation/pipes';
+import { Roles } from '../../../../shared/infrastructure/http/decorators/roles.decorator';
+import { ParseIdPipe } from '../../../../shared/infrastructure/http/validation/pipes';
 import { CreateUserUseCase } from '../../application/create-user.use-case';
 import { QueryUsersUseCase } from '../../application/query-users.use-case';
 import { UpdateUserUseCase } from '../../application/update-user.use-case';
-import { UserRole } from '../../domain/user.entity';
+import { UserRole } from '../../../../shared/domain/user-role';
 import { CreateUserDto } from './dto/create-user.dto';
 import { SearchUsersDto } from './dto/search-users.dto';
 import { UpdateUserDto } from './dto/update-user.dto';

@@ -29,4 +29,50 @@ describe('WorkOrder Entity', () => {
       });
     }).toThrow('EQUIPMENT_BRAND_REQUIRED');
   });
+
+  const open = () =>
+    WorkOrder.create({
+      clientId: 'c1',
+      equipmentType: 'PC',
+      brand: 'Dell',
+      serialNumber: 'S1',
+      reportedFailure: 'No enciende',
+    });
+
+  it.each(['', '  '])('no se abre con la falla %p', (reportedFailure) => {
+    expect(() =>
+      WorkOrder.create({
+        clientId: 'c1',
+        equipmentType: 'PC',
+        brand: 'Dell',
+        reportedFailure,
+      }),
+    ).toThrow('REPORTED_FAILURE_REQUIRED');
+  });
+
+  it('al editar, lo ausente no cambia y null borra', () => {
+    const order = open();
+    order.updateDetails({
+      brand: 'HP',
+      model: undefined,
+      serialNumber: null,
+      technicalDiagnosis: 'Fuente quemada',
+    });
+
+    expect(order).toMatchObject({
+      equipmentType: 'PC',
+      brand: 'HP',
+      serialNumber: null,
+      technicalDiagnosis: 'Fuente quemada',
+      status: WorkOrderStatus.RECEIVED,
+    });
+  });
+
+  it('una edición inválida no cambia nada', () => {
+    const order = open();
+    expect(() =>
+      order.updateDetails({ technicalDiagnosis: 'x', brand: ' ' }),
+    ).toThrow('EQUIPMENT_BRAND_REQUIRED');
+    expect(order.technicalDiagnosis).toBeUndefined();
+  });
 });

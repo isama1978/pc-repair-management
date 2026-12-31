@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { UnitOfWork } from '../../common/application/unit-of-work';
-import { Actor } from '../../common/domain/actor';
+import { UnitOfWork } from '../../../shared/application/unit-of-work';
+import { Actor } from '../../../shared/domain/actor';
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
 import { StockMovementType } from '../../inventory/domain/stock-movement';
 import { OrderHistory } from '../domain/work-order-history.entity';

@@ -7,10 +7,10 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { GetUser } from '../../../../common/decorators/get-user.decorator';
-import { Roles } from '../../../../common/decorators/roles.decorator';
-import { ParseIdPipe } from '../../../../common/validation/pipes';
-import { UserRole } from '../../../auth/domain/user.entity';
+import { GetUser } from '../../../../shared/infrastructure/http/decorators/get-user.decorator';
+import { Roles } from '../../../../shared/infrastructure/http/decorators/roles.decorator';
+import { ParseIdPipe } from '../../../../shared/infrastructure/http/validation/pipes';
+import { UserRole } from '../../../../shared/domain/user-role';
 import { AdjustStockUseCase } from '../../application/adjust-stock.use-case';
 import { CreateInventoryItemUseCase } from '../../application/create-inventory-item.use-case';
 import { QueryInventoryUseCase } from '../../application/query-inventory.use-case';

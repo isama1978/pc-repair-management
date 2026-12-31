@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PageRequest } from '../../common/domain/page';
+import { PageRequest } from '../../../shared/domain/page';
 import { Client } from '../domain/client.entity';
 import { ClientFilters, ClientRepository } from '../domain/client.repository';
 import { ClientNotFoundException } from '../domain/exceptions/client-not-found.exception';

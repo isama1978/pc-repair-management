@@ -38,7 +38,10 @@ describe('MemoryLoginAttempts', () => {
       fail('ana');
       throw new Error('debía estar bloqueada');
     } catch (error) {
-      expect(error).toMatchObject({ statusCode: 429, args: { minutes: 1 } });
+      expect(error).toMatchObject({
+        type: 'TOO_MANY_REQUESTS',
+        args: { minutes: 1 },
+      });
     }
 
     jest.advanceTimersByTime(60_000);

@@ -22,6 +22,7 @@
   "CLIENT_ID_REQUIRED": "El ID del cliente es obligatorio para crear la orden.",
   "EQUIPMENT_BRAND_REQUIRED": "La marca del equipo es obligatoria.",
   "EQUIPMENT_TYPE_REQUIRED": "El tipo de equipo (Laptop, PC, etc.) es requerido.",
+  "REPORTED_FAILURE_REQUIRED": "La falla reportada es obligatoria.",
   "ORDER_ID_REQUIRED_FOR_UPDATE": "Se requiere el ID de la orden para actualizar.",
   "CANNOT_UPDATE_ITEM_WITHOUT_ID": "No se puede actualizar un ítem sin un ID válido.",
 

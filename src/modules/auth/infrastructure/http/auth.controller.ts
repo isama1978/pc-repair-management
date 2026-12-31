@@ -6,7 +6,7 @@ import {
   Ip,
   Post,
 } from '@nestjs/common';
-import { Public } from '../../../../common/decorators/public.decorator';
+import { Public } from '../../../../shared/infrastructure/http/decorators/public.decorator';
 import { LoginUseCase } from '../../application/login.use-case';
 import { LoginDto } from './dto/login.dto';
 import { toUserResponse } from './responses/user.response';

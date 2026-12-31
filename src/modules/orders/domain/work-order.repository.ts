@@ -4,7 +4,7 @@
    an external API, or a simple Memory Map.
 */
 
-import { PageRequest } from '../../common/domain/page';
+import { PageRequest } from '../../../shared/domain/page';
 import { OrderHistory } from './work-order-history.entity';
 import { WorkOrder, WorkOrderStatus } from './work-order.entity';
 
@@ -43,6 +43,3 @@ export abstract class WorkOrderRepository {
   abstract saveHistory(history: OrderHistory): Promise<void>;
   abstract findHistoryByOrderId(orderId: string): Promise<OrderHistory[]>;
 }
-
-// Token for Dependency Injection in NestJS
-export const WORK_ORDER_REPOSITORY = 'WORK_ORDER_REPOSITORY';

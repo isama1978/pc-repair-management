@@ -1,5 +1,5 @@
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
-import { Trim } from '../../../../../common/validation/decorators';
+import { Trim } from '../../../../../shared/infrastructure/http/validation/decorators';
 
 export class LoginDto {
   @Trim()

@@ -4,9 +4,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configureApp } from './../src/app.setup';
-import { WorkOrderRepository } from './../src/modules/orders/domain/work-order.repository';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+import { WorkOrderRepository } from '../src/modules/orders/domain/work-order.repository';
 
 type Method = 'get' | 'post' | 'patch' | 'delete';
 
@@ -117,7 +117,7 @@ describe('Respuestas y errores (e2e)', () => {
   describe('órdenes', () => {
     it('GET /orders/:id devuelve la orden completa', async () => {
       const { id } = await createOrder({ deliveryDate: '2030-03-15' });
-      await send('patch', `/orders/${id}`, {
+      await send('patch', `/orders/${id}/status`, {
         status: 'DIAGNOSTICANDO',
         notes: 'prueba',
       }).expect(200);
@@ -481,7 +481,7 @@ describe('Respuestas y errores (e2e)', () => {
 
     it('un estado inválido al editar informa los valores posibles', async () => {
       const { id } = await createOrder();
-      const { body } = await send('patch', `/orders/${id}`, {
+      const { body } = await send('patch', `/orders/${id}/status`, {
         status: 'ROTO',
         notes: 'prueba',
       }).expect(400);

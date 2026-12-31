@@ -1,6 +1,6 @@
 import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { Trim } from '../../../../../common/validation/decorators';
-import { PageQueryDto } from '../../../../../common/validation/page-query.dto';
+import { Trim } from '../../../../../shared/infrastructure/http/validation/decorators';
+import { PageQueryDto } from '../../../../../shared/infrastructure/http/validation/page-query.dto';
 
 export class SearchClientsDto extends PageQueryDto {
   /** Parte del nombre. */

@@ -6,9 +6,9 @@ import { QueryInventoryUseCase } from './application/query-inventory.use-case';
 import { UpdateInventoryItemUseCase } from './application/update-inventory-item.use-case';
 import { InventoryRepository } from './domain/inventory.repository';
 import { InventoryController } from './infrastructure/http/inventory.controller';
-import { InventoryItemOrmEntity } from './infrastructure/persistance/inventory-item.orm-entity';
-import { StockMovementOrmEntity } from './infrastructure/persistance/stock-movement.orm-entity';
-import { TypeOrmInventoryRepository } from './infrastructure/persistance/typeorm-inventory.repository';
+import { InventoryItemOrmEntity } from './infrastructure/persistence/inventory-item.orm-entity';
+import { StockMovementOrmEntity } from './infrastructure/persistence/stock-movement.orm-entity';
+import { TypeOrmInventoryRepository } from './infrastructure/persistence/typeorm-inventory.repository';
 
 @Module({
   imports: [

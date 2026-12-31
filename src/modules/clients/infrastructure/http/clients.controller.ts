@@ -7,13 +7,13 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ParseIdPipe } from '../../../../common/validation/pipes';
+import { ParseIdPipe } from '../../../../shared/infrastructure/http/validation/pipes';
 import { CreateClientUseCase } from '../../application/create-client.use-case';
 import { QueryClientsUseCase } from '../../application/query-clients.use-case';
 import { UpdateClientUseCase } from '../../application/update-client.use-case';
-import { CreateClientDto } from './dto/create-client-dto';
+import { CreateClientDto } from './dto/create-client.dto';
 import { SearchClientsDto } from './dto/search-clients.dto';
-import { UpdateClientDto } from './dto/update-client-dto';
+import { UpdateClientDto } from './dto/update-client.dto';
 import { toClientResponse } from './responses/client.response';
 
 @Controller('clients')

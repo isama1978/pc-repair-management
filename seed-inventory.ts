@@ -15,7 +15,7 @@ const generateParts = () => {
   ];
   const brands = ['Samsung', 'Kingston', 'Western Digital', 'Dell', 'Generico'];
 
-  const parts: any = [];
+  const parts: Record<string, string | number>[] = [];
 
   for (let i = 1; i <= 50; i++) {
     const category = categories[Math.floor(Math.random() * categories.length)];
@@ -71,7 +71,7 @@ const seedDatabase = async () => {
       }
     } catch (error) {
       errorCount++;
-      console.error(`💥 Error de red con ${part.sku}:`, error.message);
+      console.error(`💥 Error de red con ${part.sku}:`, error);
     }
   }
 

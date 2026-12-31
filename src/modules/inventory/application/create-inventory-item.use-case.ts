@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UnitOfWork } from '../../common/application/unit-of-work';
+import { UnitOfWork } from '../../../shared/application/unit-of-work';
 import {
   InventoryItem,
   NewInventoryItem,

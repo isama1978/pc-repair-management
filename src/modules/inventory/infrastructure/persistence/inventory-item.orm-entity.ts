@@ -5,7 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
+import { numericTransformer } from '../../../../shared/infrastructure/persistence/numeric.transformer';
 
 @Entity('inventory')
 export class InventoryItemOrmEntity {

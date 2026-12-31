@@ -1,5 +1,6 @@
-import { UnitOfWork } from '../../common/application/unit-of-work';
-import { User, UserRole } from '../domain/user.entity';
+import { UnitOfWork } from '../../../shared/application/unit-of-work';
+import { User } from '../domain/user.entity';
+import { UserRole } from '../../../shared/domain/user-role';
 import { UserRepository } from '../domain/user.repository';
 import { CreateUserUseCase } from './create-user.use-case';
 import { LoginUseCase } from './login.use-case';

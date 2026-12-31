@@ -1,5 +1,6 @@
 import { ensureValidPassword } from './password';
-import { User, UserRole } from './user.entity';
+import { User } from './user.entity';
+import { UserRole } from '../../../shared/domain/user-role';
 
 describe('User', () => {
   const data = {

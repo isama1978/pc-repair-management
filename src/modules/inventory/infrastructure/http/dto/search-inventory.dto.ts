@@ -2,8 +2,8 @@ import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 import {
   IsBooleanText,
   Trim,
-} from '../../../../../common/validation/decorators';
-import { PageQueryDto } from '../../../../../common/validation/page-query.dto';
+} from '../../../../../shared/infrastructure/http/validation/decorators';
+import { PageQueryDto } from '../../../../../shared/infrastructure/http/validation/page-query.dto';
 
 export class SearchInventoryDto extends PageQueryDto {
   /** Parte del SKU o del nombre. */

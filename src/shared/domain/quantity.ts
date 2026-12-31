@@ -1,4 +1,4 @@
-import { InvalidDomainValueException } from './exceptions/InvalidDomainValueException';
+import { InvalidDomainValueException } from './exceptions/invalid-domain-value.exception';
 
 /** Las cantidades de repuestos son siempre unidades enteras y positivas. */
 export function ensureValidQuantity(quantity: number): void {

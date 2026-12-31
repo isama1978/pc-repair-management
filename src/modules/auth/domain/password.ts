@@ -1,4 +1,4 @@
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
+import { InvalidDomainValueException } from '../../../shared/domain/exceptions/invalid-domain-value.exception';
 
 export const MIN_PASSWORD_LENGTH = 6;
 // bcrypt ignora lo que pasa de 72 bytes: dos contraseñas distintas serían iguales.

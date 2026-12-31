@@ -8,7 +8,7 @@ import {
 import {
   IsIsoDate,
   MaxChars,
-} from '../../../../../common/validation/decorators';
+} from '../../../../../shared/infrastructure/http/validation/decorators';
 
 export class CreateOrderDto {
   @IsUUID()

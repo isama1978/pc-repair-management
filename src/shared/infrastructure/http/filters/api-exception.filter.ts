@@ -7,8 +7,11 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { I18nContext, I18nService } from 'nestjs-i18n';
-import { DomainException } from '../../modules/common/domain/exceptions/domain-exception';
-import { isInvalidDataError } from '../../modules/common/infrastructure/postgres-errors';
+import {
+  DomainErrorType,
+  DomainException,
+} from '../../../domain/exceptions/domain.exception';
+import { isInvalidDataError } from '../../persistence/postgres-errors';
 import {
   InvalidField,
   ValidationException,
@@ -31,6 +34,15 @@ interface ErrorInfo {
   args?: Record<string, unknown>;
   fields?: InvalidField[];
 }
+
+const STATUS_BY_TYPE: Record<DomainErrorType, number> = {
+  INVALID: 400,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  CONFLICT: 409,
+  TOO_MANY_REQUESTS: 429,
+};
 
 const CODE_BY_STATUS: Record<number, string> = {
   401: 'UNAUTHORIZED',
@@ -69,8 +81,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
       };
     }
     if (exception instanceof DomainException) {
-      const { statusCode, message, args } = exception;
-      return { statusCode, code: message, args };
+      const { type, code, args } = exception;
+      return { statusCode: STATUS_BY_TYPE[type], code, args };
     }
     if (isInvalidDataError(exception)) {
       // Un valor que pasó la validación pero no entra en su columna.

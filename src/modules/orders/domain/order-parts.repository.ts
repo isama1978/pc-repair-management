@@ -16,5 +16,3 @@ export abstract class OrderPartsRepository {
   // Calcular la suma de todos los sub-totales de una orden
   abstract sumTotalByOrderId(orderId: string): Promise<number>;
 }
-
-export const ORDER_PARTS_REPOSITORY = 'ORDER_PARTS_REPOSITORY';

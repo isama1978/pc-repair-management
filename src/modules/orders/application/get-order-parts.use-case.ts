@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 import { WorkOrderRepository } from '../domain/work-order.repository';
-import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
+import { OrderPartsRepository } from '../domain/order-parts.repository';
 
 @Injectable()
-export class FindInventoryItemsByOrderIdUseCase {
+export class GetOrderPartsUseCase {
   constructor(
     private readonly orderRepo: WorkOrderRepository,
     private readonly orderPartsRepo: OrderPartsRepository,

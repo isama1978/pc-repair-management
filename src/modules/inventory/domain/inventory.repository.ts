@@ -1,4 +1,4 @@
-import { Page, PageRequest } from '../../common/domain/page';
+import { Page, PageRequest } from '../../../shared/domain/page';
 import { InventoryItem } from './inventory-item.entity';
 import { RecordedStockMovement } from './stock-movement';
 
