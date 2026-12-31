@@ -1,0 +1,121 @@
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { I18nContext, I18nService } from 'nestjs-i18n';
+import { DomainException } from '../../modules/common/domain/exceptions/domain-exception';
+import { isInvalidDataError } from '../../modules/common/infrastructure/postgres-errors';
+import {
+  InvalidField,
+  ValidationException,
+} from '../validation/validation.exception';
+
+/** Formato único de todas las respuestas de error. */
+export interface ErrorResponse {
+  statusCode: number;
+  /** Código estable, igual en todos los idiomas. */
+  code: string;
+  message: string;
+  /** Un elemento por cada problema de validación; vacío en los demás errores. */
+  details: { field: string; message: string }[];
+  timestamp: string;
+}
+
+interface ErrorInfo {
+  statusCode: number;
+  code: string;
+  args?: Record<string, unknown>;
+  fields?: InvalidField[];
+}
+
+const CODE_BY_STATUS: Record<number, string> = {
+  401: 'UNAUTHORIZED',
+  403: 'FORBIDDEN',
+  404: 'ROUTE_NOT_FOUND',
+  413: 'PAYLOAD_TOO_LARGE',
+};
+
+@Catch()
+export class ApiExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(ApiExceptionFilter.name);
+
+  constructor(private readonly i18n: I18nService) {}
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const http = host.switchToHttp();
+    const lang = this.resolveLanguage(host, http.getRequest<Request>());
+    const { statusCode, code, args, fields = [] } = this.describe(exception);
+
+    const body: ErrorResponse = {
+      statusCode,
+      code,
+      message: this.i18n.t(`errors.${code}`, { lang, args }),
+      details: fields.map((field) => this.translateField(field, lang)),
+      timestamp: new Date().toISOString(),
+    };
+    http.getResponse<Response>().status(statusCode).json(body);
+  }
+
+  private describe(exception: unknown): ErrorInfo {
+    if (exception instanceof ValidationException) {
+      return {
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        fields: exception.fields,
+      };
+    }
+    if (exception instanceof DomainException) {
+      const { statusCode, message, args } = exception;
+      return { statusCode, code: message, args };
+    }
+    if (isInvalidDataError(exception)) {
+      // Un valor que pasó la validación pero no entra en su columna.
+      this.logger.warn(exception.message);
+      return { statusCode: 400, code: 'INVALID_DATA' };
+    }
+
+    // Errores de Nest (sesión, rol, ruta) y de Express (cuerpo muy grande).
+    const statusCode =
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : (exception as { statusCode?: unknown } | null)?.statusCode;
+    if (
+      typeof statusCode === 'number' &&
+      statusCode >= 400 &&
+      statusCode < 500
+    ) {
+      return { statusCode, code: CODE_BY_STATUS[statusCode] ?? 'BAD_REQUEST' };
+    }
+
+    // Error interno: el detalle queda en el log y nunca se responde.
+    this.logger.error(
+      exception instanceof Error ? exception.stack : String(exception),
+    );
+    return { statusCode: 500, code: 'INTERNAL_SERVER_ERROR' };
+  }
+
+  private translateField(
+    { field, constraint, args, fallback }: InvalidField,
+    lang?: string,
+  ) {
+    const key = `validation.${constraint}`;
+    const message: string = this.i18n.t(key, { lang, args });
+    return { field, message: message === key ? fallback : message };
+  }
+
+  private resolveLanguage(
+    host: ArgumentsHost,
+    request: Request,
+  ): string | undefined {
+    // Un JSON mal formado falla antes de que nestjs-i18n determine el idioma.
+    return (
+      I18nContext.current(host)?.lang ||
+      request.acceptsLanguages(this.i18n.getSupportedLanguages()) ||
+      undefined
+    );
+  }
+}

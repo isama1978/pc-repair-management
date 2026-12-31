@@ -4,8 +4,11 @@ import {
   IsOptional,
   IsUUID,
   IsNumber,
-  MaxLength,
 } from 'class-validator';
+import {
+  IsIsoDate,
+  MaxChars,
+} from '../../../../../common/validation/decorators';
 
 export class CreateOrderDto {
   @IsUUID()
@@ -18,22 +21,22 @@ export class CreateOrderDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(50)
+  @MaxChars(50)
   equipmentType: string;
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(50)
+  @MaxChars(50)
   brand: string;
 
   @IsString()
   @IsOptional() // En SQL permites NULL en model
-  @MaxLength(50)
+  @MaxChars(50)
   model: string;
 
   @IsString()
   @IsOptional()
-  @MaxLength(100)
+  @MaxChars(100)
   serialNumber?: string; // Nuevo: Clave para identificar el equipo único
 
   @IsString()
@@ -52,7 +55,7 @@ export class CreateOrderDto {
   @IsOptional()
   notes?: string; // Nota inicial para el historial
 
-  @IsString()
+  @IsIsoDate()
   @IsOptional()
   deliveryDate?: Date; // Fecha de entrega prevista
 }

@@ -63,7 +63,6 @@ export class TypeOrmOrderPartsRepository implements OrderPartsRepository {
       quantity: orm.quantity,
       priceAtSnapshot: orm.priceAtSnapshot,
       partName: orm.part?.nameKey, // Cargamos el nombre desde la relación
-      subtotal: orm.quantity * orm.priceAtSnapshot,
     });
   }
 }

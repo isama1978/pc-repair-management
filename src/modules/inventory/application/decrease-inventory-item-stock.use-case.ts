@@ -1,6 +1,7 @@
 // src/modules/inventory/application/decrease-inventory-item-stock.use-case.ts
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InventoryRepository } from '../domain/inventory.repository';
+import { InventoryItemNotFoundException } from '../domain/exceptions/inventory-item-not-found.exception';
 import { UnitOfWork } from '../../common/application/unit-of-work';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class DecreaseInventoryItemStockUseCase {
       const item = await this.inventoryRepo.findByIdForUpdate(id);
 
       if (!item) {
-        throw new NotFoundException(`Item with ID ${id} not found`);
+        throw new InventoryItemNotFoundException();
       }
 
       // La entidad de dominio se encarga de validar si hay stock suficiente
@@ -23,12 +24,7 @@ export class DecreaseInventoryItemStockUseCase {
 
       await this.inventoryRepo.update(item);
 
-      return {
-        id: item.id,
-        sku: item.sku,
-        newStock: item.stock,
-        message: 'Stock adjusted successfully',
-      };
+      return item;
     });
   }
 }

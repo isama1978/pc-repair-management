@@ -149,7 +149,7 @@ El **folio** (número de orden legible) existe en la tabla, pero nunca llega al 
 | RN-19 | Hay stock bajo cuando `stock <= mínimo` | ⚠️ | inventory-item.entity.ts y su repositorio | La regla está duplicada en SQL y el mínimo se guarda mal |
 | RN-20 | El stock mínimo por defecto es 2 | ⚠️ | create-inventory-item.use.case.ts | Siempre queda en 2; además, un `0` explícito se reemplaza por 2 |
 | RN-21 | El stock se ajusta manualmente por ingreso de mercadería o por mermas | ⚠️ | [inventory.controller.ts](../src/modules/inventory/infrastructure/http/inventory.controller.ts) | Sin motivo, usuario ni registro |
-| RN-22 | Un ítem se clasifica como `OUT_OF_STOCK`, `LOW_STOCK` u `OK` | 💤 | [get-inventory.use-case.ts](../src/modules/inventory/application/get-inventory.use-case.ts) | El caso de uso no está registrado |
+| RN-22 | Un ítem se clasifica como `OUT_OF_STOCK`, `LOW_STOCK` u `OK` | 💤 | `GetInventoryUseCase` | El caso de uso no estaba registrado; se eliminó |
 
 ### 4.4 Órdenes de reparación
 
@@ -781,6 +781,37 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 
 - Enviar `totalAmount` al crear o editar una orden responde 400.
 - Una orden que ya tenía un total incorrecto se corrige la próxima vez que se edite.
+
+### Respuestas y errores (completa parte de la etapa 2)
+
+| Historia | Estado | Detalle |
+|---|---|---|
+| HU-04 | ✅ Completa | Un solo formato de error, con código estable y mensajes en español e inglés |
+| HU-05 | ✅ Completa | Respuestas propias de la capa HTTP y un solo mapper por entidad |
+| HU-19 | ✅ Completa | `GET /orders/:id` con folio, cliente, técnico, equipo, repuestos e importes |
+| HU-18 | 🟡 Parcial | Se devuelve el folio y un cliente inexistente da 404. Falta registrar el alta y la nota inicial en el historial |
+| HU-20 | 🟡 Parcial | Un estado inexistente da 400 y el número de serie devuelve todos los ingresos. Faltan los filtros combinados y la paginación |
+
+**Resueltos:** BUG-16 a BUG-20, BUG-24, BUG-25, BUG-27, FAL-03, REF-11 a REF-14 y REF-19. **Parciales:** BUG-22 (el DNI repetido da 409; falta validar el email), HU-15 (el SKU repetido da 409) y REF-10 (el dominio ya no importa `HttpStatus`, pero las excepciones conservan su código HTTP).
+
+Formato de error:
+
+```json
+{
+  "statusCode": 400,
+  "code": "VALIDATION_ERROR",
+  "message": "Hay datos inválidos. Revisá el detalle de cada campo.",
+  "details": [{ "field": "brand", "message": "No puede tener más de 50 caracteres." }],
+  "timestamp": "2026-03-15T12:00:00.000Z"
+}
+```
+
+- `code` no cambia con el idioma: es el dato que debe usar un cliente de la API. `details` está siempre y solo trae elementos en los errores de validación.
+- Las respuestas son el recurso o una lista, sin envoltorio. Un campo sin valor se devuelve como `null`.
+- Crear, editar, cancelar o entregar una orden, y agregarle o quitarle repuestos, responde lo mismo que `GET /orders/:id`. Los listados traen los mismos campos, salvo `parts`.
+- Una búsqueda sin resultados devuelve una lista vacía, no un 404.
+- Los DNI y SKU repetidos los detecta la base, así que dos altas simultáneas no se duplican.
+- Las reglas de negocio incumplidas (stock insuficiente, cambio de estado no permitido) siguen respondiendo 400.
 
 ### Cómo ejecutarlo
 

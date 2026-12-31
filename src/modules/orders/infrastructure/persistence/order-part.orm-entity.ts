@@ -5,6 +5,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
+import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
 import { InventoryItemOrmEntity } from '../../../inventory/infrastructure/persistance/inventory-item.orm-entity';
 
 @Entity('order_parts')
@@ -25,10 +26,7 @@ export class OrderPartOrmEntity {
     name: 'price_at_snapshot',
     precision: 12,
     scale: 2,
-    transformer: {
-      to: (value: number) => value,
-      from: (value: string) => parseFloat(value),
-    },
+    transformer: numericTransformer,
   })
   priceAtSnapshot: number;
 

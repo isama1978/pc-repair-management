@@ -6,7 +6,7 @@ import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repo
 import { OrderPart } from 'src/modules/orders/domain/order-part.entity';
 import { Actor } from '../../common/domain/actor';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
-import { PartNotFoundException } from '../domain/exceptions/part-not-found.exception';
+import { InventoryItemNotFoundException } from '../../inventory/domain/exceptions/inventory-item-not-found.exception';
 
 @Injectable()
 export class AddPartToOrderUseCase {
@@ -27,9 +27,9 @@ export class AddPartToOrderUseCase {
     partId: string;
     quantity: number;
     actor: Actor;
-  }) {
+  }): Promise<void> {
     // Usamos la transacción para asegurar atomicidad
-    return await this.unitOfWork.run(async () => {
+    await this.unitOfWork.run(async () => {
       // 1. Buscar la orden y el repuesto
       // Se bloquean ambas filas: otro pedido sobre la misma orden o el mismo
       // repuesto espera, y nunca calcula con un stock o un total viejos.
@@ -38,12 +38,12 @@ export class AddPartToOrderUseCase {
       const part = await this.inventoryRepo.findByIdForUpdate(partId);
 
       if (!order) {
-        throw new OrderNotFoundException(orderId);
+        throw new OrderNotFoundException();
       }
       order.ensureCanBeModifiedBy(actor);
       order.ensureCanChangeParts();
       if (!part) {
-        throw new PartNotFoundException(partId);
+        throw new InventoryItemNotFoundException();
       }
 
       // 2. Lógica de dominio: valida la cantidad y descuenta el stock
@@ -71,12 +71,6 @@ export class AddPartToOrderUseCase {
 
       // 6. Persistencia: Actualizar la orden con el nuevo monto
       await this.orderRepo.update(order);
-
-      return {
-        message: 'Part added successfully',
-        newTotal: order.totalAmount,
-        currentStock: part.stock,
-      };
     });
   }
 }

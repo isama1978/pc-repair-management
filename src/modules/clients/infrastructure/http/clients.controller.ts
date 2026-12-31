@@ -1,20 +1,12 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Res,
-  HttpStatus,
-  Get,
-  Param,
-  Patch,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { ParseIdPipe } from '../../../../common/validation/pipes';
 import { CreateClientUseCase } from '../../application/create-client.use-case';
-import { CreateClientDto } from './dto/create-client-dto';
-import type { Response } from 'express';
 import { FindClientByDniUseCase } from '../../application/find-client-by-dni.use-case';
 import { FindClientByNameUseCase } from '../../application/find-client-by-name.use-case';
-import { UpdateClientDto } from './dto/update-client-dto';
 import { UpdateClientUseCase } from '../../application/update-client.use-case';
+import { CreateClientDto } from './dto/create-client-dto';
+import { UpdateClientDto } from './dto/update-client-dto';
+import { toClientResponse } from './responses/client.response';
 
 @Controller('clients')
 export class ClientController {
@@ -26,70 +18,34 @@ export class ClientController {
   ) {}
 
   @Post()
-  async create(@Body() createClientDto: CreateClientDto, @Res() res: Response) {
-    try {
-      const createdClient = await this.createClientUseCase.execute(
-        createClientDto.fullname,
-        createClientDto.phone,
-        createClientDto.email,
-        createClientDto.address,
-        createClientDto.notes,
-        createClientDto.dni,
-      );
-      return res.status(HttpStatus.CREATED).json({
-        message: 'Client created successfully',
-        client: createdClient,
-      });
-    } catch (error) {
-      return res
-        .status(HttpStatus.BAD_REQUEST)
-        .json({ message: error.message });
-    }
+  async create(@Body() dto: CreateClientDto) {
+    const client = await this.createClientUseCase.execute(
+      dto.fullname,
+      dto.phone,
+      dto.email,
+      dto.address,
+      dto.notes,
+      dto.dni,
+    );
+    return toClientResponse(client);
   }
 
   @Get('dni/:dni')
-  async findByDni(@Param('dni') dni: string, @Res() res: Response) {
-    try {
-      const client = await this.findClientByDniUseCase.execute(dni);
-      return res.status(HttpStatus.OK).json({
-        message: 'Client found successfully',
-        client,
-      });
-    } catch (error) {
-      return res.status(HttpStatus.NOT_FOUND).json({ message: error.message });
-    }
+  async findByDni(@Param('dni') dni: string) {
+    return toClientResponse(await this.findClientByDniUseCase.execute(dni));
   }
 
   @Get('name/:name')
-  async searchByName(@Param('name') name: string, @Res() res: Response) {
-    try {
-      const clients = await this.findClientByNameUseCase.execute(name);
-      return res.status(HttpStatus.OK).json({
-        message: 'Clients found successfully',
-        clients,
-      });
-    } catch (error) {
-      return res.status(HttpStatus.NOT_FOUND).json({ message: error.message });
-    }
+  async searchByName(@Param('name') name: string) {
+    const clients = await this.findClientByNameUseCase.execute(name);
+    return clients.map(toClientResponse);
   }
 
   @Patch('id/:id')
   async updateById(
-    @Param('id') id: string,
-    @Body() updateClientDto: UpdateClientDto,
-    @Res() res: Response,
+    @Param('id', ParseIdPipe) id: string,
+    @Body() dto: UpdateClientDto,
   ) {
-    try {
-      const updatedClient = await this.updateClientUseCase.execute(
-        id,
-        updateClientDto,
-      );
-      return res.status(HttpStatus.OK).json({
-        message: 'Client updated successfully',
-        client: updatedClient,
-      });
-    } catch (error) {
-      return res.status(HttpStatus.NOT_FOUND).json({ message: error.message });
-    }
+    return toClientResponse(await this.updateClientUseCase.execute(id, dto));
   }
 }

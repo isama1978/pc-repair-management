@@ -4,8 +4,7 @@ import {
   PrimaryGeneratedColumn,
   CreateDateColumn,
 } from 'typeorm';
-// Importamos el Enum que ya definimos antes
-import { WorkOrderStatus } from '../../domain/work-order.entity';
+import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
 
 @Entity('order_history')
 export class WorkOrderHistoryOrmEntity {
@@ -45,6 +44,7 @@ export class WorkOrderHistoryOrmEntity {
     name: 'labor_cost',
     precision: 10,
     scale: 2,
+    transformer: numericTransformer,
     nullable: true,
   })
   laborCost: number | null;
@@ -54,6 +54,7 @@ export class WorkOrderHistoryOrmEntity {
     name: 'total_amount',
     precision: 10,
     scale: 2,
+    transformer: numericTransformer,
     nullable: true,
   })
   totalAmount: number | null;

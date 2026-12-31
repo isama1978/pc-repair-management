@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
 
 @Entity('inventory')
 export class InventoryItemOrmEntity {
@@ -28,10 +29,7 @@ export class InventoryItemOrmEntity {
     precision: 12,
     scale: 2,
     default: 0,
-    transformer: {
-      to: (value: number) => value,
-      from: (value: string) => parseFloat(value), // Convierte string de Postgres a number
-    },
+    transformer: numericTransformer,
   })
   unitPrice: number;
 

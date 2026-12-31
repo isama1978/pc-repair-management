@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 import { WorkOrderRepository } from '../domain/work-order.repository';
 
 @Injectable()
@@ -8,7 +9,7 @@ export class GetOrderHistoryUseCase {
   async execute(orderId: string) {
     // 1. Validar que la orden existe
     const order = await this.repository.findById(orderId);
-    if (!order) throw new NotFoundException('ORDER_NOT_FOUND');
+    if (!order) throw new OrderNotFoundException();
 
     // 2. Traer su historia
     return this.repository.findHistoryByOrderId(orderId);

@@ -5,10 +5,11 @@
 */
 
 import { OrderHistory } from './work-order-history.entity';
-import { WorkOrder } from './work-order.entity';
+import { WorkOrder, WorkOrderStatus } from './work-order.entity';
 
 export abstract class WorkOrderRepository {
-  abstract save(order: WorkOrder): Promise<WorkOrder>;
+  /** Guarda una orden nueva y devuelve su id. */
+  abstract save(order: WorkOrder): Promise<string>;
   abstract findById(id: string): Promise<WorkOrder | null>;
   /** Bloquea la orden hasta que termine la transacción. Usar dentro de UnitOfWork. */
   abstract findByIdForUpdate(id: string): Promise<WorkOrder | null>;
@@ -18,9 +19,8 @@ export abstract class WorkOrderRepository {
   abstract saveHistory(history: OrderHistory): Promise<void>;
   abstract findHistoryByOrderId(orderId: string): Promise<OrderHistory[]>;
   abstract findByClientDni(dni: string): Promise<WorkOrder[]>;
-  abstract findBySerialNumber(serialNumber: string): Promise<WorkOrder | null>;
-  // Nuevos métodos
-  abstract findByStatus(status: string): Promise<WorkOrder[]>;
+  abstract findBySerialNumber(serialNumber: string): Promise<WorkOrder[]>;
+  abstract findByStatus(status: WorkOrderStatus): Promise<WorkOrder[]>;
 }
 
 // Token for Dependency Injection in NestJS

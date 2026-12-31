@@ -4,6 +4,9 @@
 */
 
 import { Injectable } from '@nestjs/common';
+import { FindOptionsWhere } from 'typeorm';
+import { ClientNotFoundException } from '../../../clients/domain/exceptions/client-not-found.exception';
+import { isForeignKeyViolation } from '../../../common/infrastructure/postgres-errors';
 import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
 import { WorkOrderRepository } from '../../domain/work-order.repository';
 import { WorkOrder, WorkOrderStatus } from '../../domain/work-order.entity';
@@ -11,6 +14,8 @@ import { WorkOrderOrmEntity } from './work-order.orm-entity';
 import { WorkOrderHistoryOrmEntity } from './work-order-history.orm-entity';
 import { OrderHistory } from '../../domain/work-order-history.entity';
 import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
+
+const RELATIONS = ['client', 'technician'];
 
 @Injectable()
 export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
@@ -26,29 +31,55 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
     return this.unitOfWork.manager.getRepository(WorkOrderHistoryOrmEntity);
   }
 
-  async findByClientDni(dni: string): Promise<WorkOrder[]> {
-    const orms = await this.typeOrmRepository.find({
-      where: { client: { dni: dni } }, // Asumiendo que tienes la relación con 'client'
-      relations: ['client'],
-    });
-    return orms.map((orm) => this.toDomain(orm));
+  async findAll(): Promise<WorkOrder[]> {
+    return this.findMany({});
   }
 
-  async findBySerialNumber(serialNumber: string): Promise<WorkOrder | null> {
+  async findByTechnician(technicianId: string): Promise<WorkOrder[]> {
+    return this.findMany({ technicianId });
+  }
+
+  async findByClientDni(dni: string): Promise<WorkOrder[]> {
+    return this.findMany({ client: { dni } });
+  }
+
+  async findBySerialNumber(serialNumber: string): Promise<WorkOrder[]> {
+    return this.findMany({ serialNumber });
+  }
+
+  async findByStatus(status: WorkOrderStatus): Promise<WorkOrder[]> {
+    return this.findMany({ status });
+  }
+
+  async findById(id: string): Promise<WorkOrder | null> {
     const orm = await this.typeOrmRepository.findOne({
-      where: { serialNumber: serialNumber },
+      where: { id },
+      relations: RELATIONS,
     });
     return orm ? this.toDomain(orm) : null;
   }
 
-  async findByStatus(status: WorkOrderStatus): Promise<WorkOrder[]> {
+  // Sin relaciones: PostgreSQL no puede bloquear las filas de un LEFT JOIN.
+  async findByIdForUpdate(id: string): Promise<WorkOrder | null> {
+    const orm = await this.typeOrmRepository.findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    return orm ? this.toDomain(orm) : null;
+  }
+
+  private async findMany(
+    where: FindOptionsWhere<WorkOrderOrmEntity>,
+  ): Promise<WorkOrder[]> {
     const orms = await this.typeOrmRepository.find({
-      where: { status: status },
+      where,
+      relations: RELATIONS,
+      order: { folio: 'DESC' },
     });
     return orms.map((orm) => this.toDomain(orm));
   }
 
-  async save(order: WorkOrder): Promise<WorkOrder> {
+  async save(order: WorkOrder): Promise<string> {
     // Map Domain -> ORM
     const ormEntity = this.typeOrmRepository.create({
       id: order.id, // Si viene un ID, TypeORM hará un UPDATE; si no, un INSERT
@@ -68,90 +99,14 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
       // createdAt no hace falta pasarlo si usas @CreateDateColumn, Postgres lo pone solo
     });
 
-    const saved = await this.typeOrmRepository.save(ormEntity);
-
-    // Map ORM -> Domain (To return a pure domain object)
-    return new WorkOrder({
-      id: saved.id,
-      clientId: saved.clientId,
-      brand: saved.brand,
-      equipmentType: saved.equipmentType,
-      model: saved.model,
-      reportedFailure: saved.reportedFailure,
-      status: saved.status as WorkOrderStatus,
-      laborCost: saved.laborCost, // <--- Añadido
-      totalAmount: saved.totalAmount, // <--- Añadido
-      technicianId: saved.technicianId,
-      createdAt: saved.createdAt,
-      deliveryDate: saved.deliveryDate, // <--- Añadido
-      technicalDiagnosis: saved.technicalDiagnosis, // <--- Añadido
-      serialNumber: saved.serialNumber, // <--- Añadido
-      aestheticCondition: saved.aestheticCondition, // <--- Añadido
-    });
-  }
-
-  async findById(id: string): Promise<WorkOrder | null> {
-    return this.findOneById(id, false);
-  }
-
-  async findByIdForUpdate(id: string): Promise<WorkOrder | null> {
-    return this.findOneById(id, true);
-  }
-
-  private async findOneById(
-    id: string,
-    lock: boolean,
-  ): Promise<WorkOrder | null> {
-    const ormEntity = await this.typeOrmRepository.findOne({
-      where: { id },
-      ...(lock && { lock: { mode: 'pessimistic_write' as const } }),
-    });
-
-    if (!ormEntity) return null;
-
-    // Rehidratamos la entidad de dominio con los datos de la DB
-    return new WorkOrder({
-      id: ormEntity.id,
-      clientId: ormEntity.clientId,
-      clientName: ormEntity.client?.fullname, // <--- Añadido
-      equipmentType: ormEntity.equipmentType,
-      brand: ormEntity.brand,
-      model: ormEntity.model,
-      reportedFailure: ormEntity.reportedFailure,
-      serialNumber: ormEntity.serialNumber, // <--- Añadido
-      aestheticCondition: ormEntity.aestheticCondition, // <--- Añadido
-      status: ormEntity.status as WorkOrderStatus, // Cast al enum de dominio
-      laborCost: ormEntity.laborCost, // <--- Añadido
-      totalAmount: ormEntity.totalAmount, // <--- Añadido
-      technicianId: ormEntity.technicianId,
-      createdAt: ormEntity.createdAt,
-      deliveryDate: ormEntity.deliveryDate, // <--- Añadido
-      technicalDiagnosis: ormEntity.technicalDiagnosis, // <--- Añadido
-    });
-  }
-
-  async findAll(): Promise<WorkOrder[]> {
-    const all = await this.typeOrmRepository.find({ relations: ['client'] });
-    return all.map((orm) => {
-      return new WorkOrder({
-        id: orm.id,
-        clientId: orm.clientId,
-        clientName: orm.client ? orm.client.fullname : 'Cliente no encontrado', // <--- Aquí sacamos el nombre
-        brand: orm.brand,
-        equipmentType: orm.equipmentType,
-        model: orm.model,
-        reportedFailure: orm.reportedFailure,
-        serialNumber: orm.serialNumber, // <--- Añadido
-        aestheticCondition: orm.aestheticCondition, // <--- Añadido
-        status: orm.status as WorkOrderStatus, // Cast al enum de dominio
-        laborCost: orm.laborCost, // <--- Añadido
-        totalAmount: orm.totalAmount, // <--- Añadido
-        technicianId: orm.technicianId,
-        createdAt: orm.createdAt,
-        deliveryDate: orm.deliveryDate, // <--- Añadido
-        technicalDiagnosis: orm.technicalDiagnosis, // <--- Añadido
-      });
-    });
+    try {
+      return (await this.typeOrmRepository.save(ormEntity)).id;
+    } catch (error) {
+      if (isForeignKeyViolation(error, 'client_id')) {
+        throw new ClientNotFoundException();
+      }
+      throw error;
+    }
   }
 
   async update(order: WorkOrder): Promise<void> {
@@ -180,32 +135,6 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
     if (order.aestheticCondition !== undefined)
       updateData.aestheticCondition = order.aestheticCondition;
     await this.typeOrmRepository.update(order.id, updateData);
-  }
-
-  async findByTechnician(technicianId: string): Promise<WorkOrder[]> {
-    const ormEntities = await this.typeOrmRepository.find({
-      where: { technicianId: technicianId },
-    });
-
-    return ormEntities.map(
-      (ormEntity) =>
-        new WorkOrder({
-          id: ormEntity.id,
-          clientId: ormEntity.clientId,
-          clientName: ormEntity.client?.fullname, // <--- Añadido
-          technicianId: ormEntity.technicianId,
-          equipmentType: ormEntity.equipmentType,
-          brand: ormEntity.brand,
-          model: ormEntity.model,
-          reportedFailure: ormEntity.reportedFailure,
-          status: ormEntity.status as WorkOrderStatus, // Cast al enum de dominio
-          laborCost: ormEntity.laborCost, // <--- Añadido
-          totalAmount: ormEntity.totalAmount, // <--- Añadido
-          createdAt: ormEntity.createdAt,
-          deliveryDate: ormEntity.deliveryDate, // <--- Añadido
-          technicalDiagnosis: ormEntity.technicalDiagnosis, // <--- Añadido
-        }),
-    );
   }
 
   async saveHistory(history: OrderHistory): Promise<void> {
@@ -256,19 +185,24 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
   private toDomain(orm: WorkOrderOrmEntity): WorkOrder {
     return new WorkOrder({
       id: orm.id,
+      folio: orm.folio,
       clientId: orm.clientId,
-      serialNumber: orm.serialNumber,
-      aestheticCondition: orm.aestheticCondition,
+      clientName: orm.client?.fullname,
+      technicianId: orm.technicianId,
+      technicianName: orm.technician?.fullName,
       equipmentType: orm.equipmentType,
       brand: orm.brand,
       model: orm.model,
+      serialNumber: orm.serialNumber,
+      aestheticCondition: orm.aestheticCondition,
       reportedFailure: orm.reportedFailure,
       technicalDiagnosis: orm.technicalDiagnosis,
       status: orm.status as WorkOrderStatus,
-      laborCost: Number(orm.laborCost),
-      totalAmount: Number(orm.totalAmount),
+      laborCost: orm.laborCost,
+      totalAmount: orm.totalAmount,
       createdAt: orm.createdAt,
       updatedAt: orm.updatedAt,
+      deliveryDate: orm.deliveryDate,
     });
   }
 }

@@ -5,6 +5,8 @@ import { InventoryItemOrmEntity } from './inventory-item.orm-entity';
 import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
 import { InventoryItem } from '../../domain/inventory-item.entity';
 import { InventoryRepository } from '../../domain/inventory.repository';
+import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
+import { SkuAlreadyExistsException } from '../../domain/exceptions/sku-already-exists.exception';
 import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
 
 @Injectable()
@@ -21,7 +23,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
   }
 
   async findAll(): Promise<InventoryItem[]> {
-    const orms = await this.repository.find();
+    const orms = await this.repository.find({ order: { sku: 'ASC' } });
     return orms.map(this.toDomain.bind(this));
   }
 
@@ -46,15 +48,17 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
     if (!item.id) {
       throw new InvalidDomainValueException('CANNOT_UPDATE_ITEM_WITHOUT_ID');
     }
-    await this.repository.update(item.id, {
-      sku: item.sku,
-      nameKey: item.nameKey,
-      category: item.category,
-      stock: item.stock,
-      unitPrice: item.unitPrice,
-      minStockAlert: item.minStockAlert,
-      updatedAt: item.updatedAt,
-    });
+    await this.repository
+      .update(item.id, {
+        sku: item.sku,
+        nameKey: item.nameKey,
+        category: item.category,
+        stock: item.stock,
+        unitPrice: item.unitPrice,
+        minStockAlert: item.minStockAlert,
+        updatedAt: item.updatedAt,
+      })
+      .catch(this.translateError(item.sku));
   }
 
   async findByOrderId(id: string): Promise<InventoryItem[]> {
@@ -66,6 +70,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
     const orms = await this.repository
       .createQueryBuilder('inventory')
       .where('inventory.stock <= inventory.minStockAlert')
+      .orderBy('inventory.sku')
       .getMany();
 
     return orms.map((orm) => this.toDomain(orm));
@@ -75,7 +80,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
     await this.repository.delete({ id });
   }
 
-  async save(item: InventoryItem): Promise<void> {
+  async save(item: InventoryItem): Promise<InventoryItem> {
     const orm = this.repository.create({
       sku: item.sku,
       nameKey: item.nameKey,
@@ -84,7 +89,18 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
       stock: item.stock,
       minStockAlert: item.minStockAlert,
     });
-    await this.repository.save(orm);
+    const saved = await this.repository
+      .save(orm)
+      .catch(this.translateError(item.sku));
+    return this.toDomain(saved);
+  }
+
+  /** El SKU repetido lo detecta la base: así no hay carrera entre dos altas. */
+  private translateError(sku: string) {
+    return (error: unknown): never => {
+      if (isUniqueViolation(error)) throw new SkuAlreadyExistsException(sku);
+      throw error;
+    };
   }
 
   private toDomain(orm: InventoryItemOrmEntity): InventoryItem {
@@ -96,6 +112,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
       stock: orm.stock,
       unitPrice: orm.unitPrice,
       minStockAlert: orm.minStockAlert,
+      updatedAt: orm.updatedAt,
     });
   }
 }

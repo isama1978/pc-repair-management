@@ -21,7 +21,7 @@ export interface UserProps {
 export class User {
   constructor(private readonly props: UserProps) {
     if (!props.email.includes('@'))
-      throw new InvalidDomainValueException('El formato del email es inválido');
+      throw new InvalidDomainValueException('INVALID_EMAIL');
   }
 
   // Getters to expose data

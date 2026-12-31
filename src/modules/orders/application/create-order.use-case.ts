@@ -6,7 +6,8 @@ import { NewWorkOrderProps, WorkOrder } from '../domain/work-order.entity';
 export class CreateOrderUseCase {
   constructor(private readonly repository: WorkOrderRepository) {}
 
-  async execute(props: NewWorkOrderProps) {
-    return await this.repository.save(WorkOrder.create(props));
+  /** Devuelve el id de la orden creada. */
+  async execute(props: NewWorkOrderProps): Promise<string> {
+    return this.repository.save(WorkOrder.create(props));
   }
 }

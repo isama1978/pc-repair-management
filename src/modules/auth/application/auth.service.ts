@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UserOrmEntity } from '../infrastructure/persistence/user.orm-entity';
 import * as bcrypt from 'bcrypt';
+import { InvalidCredentialsException } from '../domain/exceptions/invalid-credentials.exception';
 
 @Injectable()
 export class AuthService {
@@ -17,18 +18,18 @@ export class AuthService {
     const user = await this.userRepository.findOneBy({ email });
 
     if (!user) {
-      throw new UnauthorizedException('INVALID_CREDENTIALS');
+      throw new InvalidCredentialsException();
     }
 
     // Compare plain password with hashed password in DB
     const isMatch = await bcrypt.compare(pass, user.passwordHash);
     if (!isMatch) {
-      throw new UnauthorizedException('INVALID_CREDENTIALS');
+      throw new InvalidCredentialsException();
     }
 
     // Mismo error que una credencial inválida, para no revelar que la cuenta existe
     if (!user.isActive) {
-      throw new UnauthorizedException('INVALID_CREDENTIALS');
+      throw new InvalidCredentialsException();
     }
 
     // Generate JWT Token

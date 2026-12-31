@@ -1,4 +1,17 @@
 {
+  "VALIDATION_ERROR": "Hay datos inválidos. Revisá el detalle de cada campo.",
+  "INVALID_DATA": "Alguno de los valores enviados no es válido.",
+  "INVALID_ID": "El identificador de la dirección no es válido.",
+  "INVALID_STATUS": "El estado indicado no existe.",
+  "BAD_REQUEST": "El pedido no es válido.",
+  "PAYLOAD_TOO_LARGE": "El pedido es demasiado grande.",
+  "ROUTE_NOT_FOUND": "La dirección solicitada no existe.",
+  "UNAUTHORIZED": "Tenés que iniciar sesión.",
+  "FORBIDDEN": "No tenés permiso para realizar esta operación.",
+  "INVALID_CREDENTIALS": "El correo o la contraseña son incorrectos.",
+  "DNI_ALREADY_EXISTS": "Ya existe un cliente con el DNI {dni}.",
+  "SKU_ALREADY_EXISTS": "Ya existe un repuesto con el SKU {sku}.",
+
   "CLIENT_ID_REQUIRED": "El ID del cliente es obligatorio para crear la orden.",
   "EQUIPMENT_BRAND_REQUIRED": "La marca del equipo es obligatoria.",
   "EQUIPMENT_TYPE_REQUIRED": "El tipo de equipo (Laptop, PC, etc.) es requerido.",
@@ -26,6 +39,5 @@
   "ORDER_NOT_ASSIGNED_TO_USER": "Solo podés modificar las órdenes que tenés asignadas.",
   "CANNOT_UPDATE_DELIVERED_ORDER": "Esta orden ya fue entregada y no puede modificarse.",
 
-  "DATABASE_ERROR": "Ocurrió un error técnico al guardar los datos.",
   "INTERNAL_SERVER_ERROR": "Ocurrió un error inesperado. Contacte al soporte técnico."
 }

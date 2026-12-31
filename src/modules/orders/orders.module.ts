@@ -21,7 +21,7 @@ import { OrderPartOrmEntity } from './infrastructure/persistence/order-part.orm-
 import { InventoryItemOrmEntity } from '../inventory/infrastructure/persistance/inventory-item.orm-entity';
 import { RemovePartFromOrderUseCase } from './application/remove-part-from-order.use-case';
 import { AddPartToOrderUseCase } from './application/add-part-to-order.use-case';
-import { InventoryModule } from '../inventory/inventory.module';
+import { GetOrderUseCase } from './application/get-order.use-case';
 import { FindInventoryItemsByOrderIdUseCase } from './application/find-inventory-item-by-order-id.use-case';
 import { FindOrdersByClientDniUseCase } from './application/find-orders-by-client-dni.use-case';
 import { FindOrdersBySerialNumberUseCase } from './application/find-orders-by-client-serial-number.use-case';
@@ -34,11 +34,11 @@ import { FindOrdersByStatusUseCase } from './application/find-orders-by-client-s
       WorkOrderHistoryOrmEntity,
       OrderPartOrmEntity,
       InventoryItemOrmEntity,
-      InventoryModule,
     ]),
   ],
   controllers: [OrdersController], // REGISTER CONTROLLER HERE
   providers: [
+    GetOrderUseCase,
     CreateOrderUseCase,
     UpdateOrderStatusUseCase,
     FindAllOrdersUseCase,
