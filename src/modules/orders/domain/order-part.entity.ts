@@ -1,6 +1,6 @@
 // src/modules/orders/domain/order-part.entity.ts
 
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
+import { ensureValidQuantity } from '../../common/domain/quantity';
 
 export interface OrderPartProps {
   id?: string;
@@ -14,8 +14,7 @@ export interface OrderPartProps {
 
 export class OrderPart {
   constructor(private readonly props: OrderPartProps) {
-    if (props.quantity <= 0)
-      throw new InvalidDomainValueException('La cantidad debe ser mayor que 0');
+    ensureValidQuantity(props.quantity);
   }
 
   get id() {

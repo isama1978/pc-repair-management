@@ -23,6 +23,11 @@ export class TypeOrmOrderPartsRepository implements OrderPartsRepository {
     await this.repository.save(ormEntity);
   }
 
+  async findById(orderPartId: string): Promise<OrderPart | null> {
+    const orm = await this.repository.findOne({ where: { id: orderPartId } });
+    return orm ? this.toDomain(orm) : null;
+  }
+
   async findByOrderId(orderId: string): Promise<OrderPart[]> {
     const parts = await this.repository.find({
       where: { orderId },

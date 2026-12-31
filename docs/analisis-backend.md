@@ -721,7 +721,7 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 | HU-01 | ✅ Completa | Migración inicial idéntica al esquema de Neon, Docker Compose, configuración validada y SSL configurable |
 | HU-32 | ✅ Completa | Los 6 checks corren en GitHub en cada pull request |
 
-**Resueltos:** BUG-06, BUG-14, BUG-15, BUG-29, BUG-30, BUG-31, BUG-33 y REF-15. De BUG-34 queda un `console.log` en el dominio de inventario. De BUG-35 quedan solo vulnerabilidades moderadas en producción, sin corrección compatible por ahora.
+**Resueltos:** BUG-06, BUG-14, BUG-15, BUG-29, BUG-30, BUG-31, BUG-33 y REF-15. De BUG-35 quedan solo vulnerabilidades moderadas en producción, sin corrección compatible por ahora.
 
 **Decisiones tomadas:**
 
@@ -753,7 +753,6 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 
 - Los casos de uso usan el puerto `UnitOfWork` y no conocen TypeORM. Los repositorios toman la conexión de la transacción en curso, así que cada operación ocupa una sola.
 - `findByIdForUpdate` bloquea la fila hasta que termina la operación. Siempre se bloquea primero la orden y después los repuestos, para evitar bloqueos cruzados.
-- `RemovePartFromOrderUseCase` sigue sin transacción: no tiene ruta y se reescribirá en HU-29.
 
 ### Máquina de estados (adelanto de la etapa 5)
 
@@ -762,12 +761,26 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 | HU-21 | ✅ Completa | Solo se permiten las transiciones de la sección 7.1 |
 | HU-25 | 🟡 Parcial | Falta exigir un motivo y conservar qué repuestos se habían usado |
 | HU-26 | 🟡 Parcial | Existe `PATCH /orders/:id/deliver`; falta guardar la fecha real en la orden (hoy queda solo en el historial) |
-| HU-28 | 🟡 Parcial | Se respetan los estados permitidos; falta registrar los repuestos en el historial y validar decimales |
+| HU-28 | 🟡 Parcial | Se respetan los estados permitidos; falta registrar los repuestos en el historial y en los movimientos de stock |
 
 **Resueltos:** BUG-05, BUG-07, BUG-08 y REF-08.
 
 - `CANCELADO` y `ENTREGADO` ya no se alcanzan con `PATCH /orders/:id`, sino con `/cancel` y `/deliver`.
 - Una orden sin técnico asignado solo la puede modificar un `ADMIN`.
+
+### Importes y repuestos (adelanto de las etapas 4 y 5)
+
+| Historia | Estado | Detalle |
+|---|---|---|
+| HU-29 | ✅ Completa | `DELETE /orders/:id/parts/:orderPartId` repone el stock y recalcula el total |
+| HU-30 | ✅ Completa | El total lo calcula siempre la API |
+| HU-15 | 🟡 Parcial | Se guarda el stock mínimo, incluido el cero. Faltan el detalle, la baja lógica, el 409 por SKU repetido y que la edición no modifique el stock |
+| HU-16 | 🟡 Parcial | Solo se aceptan cantidades enteras positivas. Falta registrar los movimientos |
+
+**Resueltos:** BUG-04, BUG-09, BUG-10, BUG-12, BUG-13, BUG-34 y REF-07.
+
+- Enviar `totalAmount` al crear o editar una orden responde 400.
+- Una orden que ya tenía un total incorrecto se corrige la próxima vez que se edite.
 
 ### Cómo ejecutarlo
 

@@ -24,13 +24,9 @@ export class UpdateOrderDto {
   @IsOptional()
   deliveryDate?: Date; // Fecha de entrega prevista
 
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @IsOptional()
   laborCost?: number;
-
-  @IsNumber()
-  @IsOptional()
-  totalAmount?: number;
 
   @IsString()
   @IsOptional()

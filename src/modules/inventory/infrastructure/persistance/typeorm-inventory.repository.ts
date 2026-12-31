@@ -82,7 +82,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
       category: item.category,
       unitPrice: item.unitPrice,
       stock: item.stock,
-      // ... mapear resto de campos
+      minStockAlert: item.minStockAlert,
     });
     await this.repository.save(orm);
   }

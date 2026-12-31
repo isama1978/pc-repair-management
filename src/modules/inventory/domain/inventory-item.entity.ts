@@ -1,6 +1,7 @@
 // src/modules/inventory/domain/inventory-item.entity.ts
 
 import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
+import { ensureValidQuantity } from '../../common/domain/quantity';
 import { InsufficientStockException } from './exceptions/insufficient-stock.exception';
 
 export interface InventoryProps {
@@ -35,6 +36,9 @@ export class InventoryItem {
     if (props.unitPrice < 0) {
       throw new InvalidDomainValueException('PRICE_CANNOT_BE_NEGATIVE');
     }
+    if (props.minStockAlert < 0) {
+      throw new InvalidDomainValueException('MIN_STOCK_CANNOT_BE_NEGATIVE');
+    }
 
     this.props = { ...props };
   }
@@ -67,18 +71,14 @@ export class InventoryItem {
 
   // Lógica de Stock
   public addStock(quantity: number): void {
+    ensureValidQuantity(quantity);
     this.props.stock += quantity;
     this.props.updatedAt = new Date();
   }
 
   public decreaseStock(quantity: number): void {
+    ensureValidQuantity(quantity);
     if (this.props.stock < quantity) {
-      console.log(
-        'InsufficientStockException',
-        this.props.sku,
-        this.props.stock,
-        quantity,
-      );
       throw new InsufficientStockException(
         this.props.sku,
         this.props.stock,
@@ -105,6 +105,10 @@ export class InventoryItem {
 
     if (props.stock !== undefined && props.stock < 0) {
       throw new InvalidDomainValueException('STOCK_CANNOT_BE_NEGATIVE');
+    }
+
+    if (props.minStockAlert !== undefined && props.minStockAlert < 0) {
+      throw new InvalidDomainValueException('MIN_STOCK_CANNOT_BE_NEGATIVE');
     }
 
     // 2. SAFE MERGE (Sin perder nada)

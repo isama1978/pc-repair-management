@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { WorkOrderRepository } from '../domain/work-order.repository';
+import { OrderPartsRepository } from '../domain/order-parts.repository';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { UpdateOrderDto } from '../infrastructure/http/dto/update-order.dto';
 import { UnitOfWork } from '../../common/application/unit-of-work';
@@ -11,6 +12,7 @@ export class UpdateOrderStatusUseCase {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly repository: WorkOrderRepository,
+    private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
   async execute(orderId: string, actor: Actor, data: Partial<UpdateOrderDto>) {
@@ -34,6 +36,9 @@ export class UpdateOrderStatusUseCase {
     // 1. Actualizamos datos técnicos/financieros (Mano de obra, diagnóstico, etc.)
     // Esto ahora funciona sin errores de getters.
     order.updateTechnicalData(technicalData);
+    order.recalculateTotal(
+      await this.orderPartsRepo.sumTotalByOrderId(orderId),
+    );
 
     // 2. Procesamos el cambio de estado con las reglas del dominio
     if (status && status !== oldStatus) {

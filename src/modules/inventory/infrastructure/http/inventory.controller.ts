@@ -6,11 +6,11 @@ import {
   Body,
   Param,
   ParseUUIDPipe,
-  ParseIntPipe,
 } from '@nestjs/common';
 import { Roles } from '../../../../common/decorators/roles.decorator';
 import { UserRole } from '../../../auth/domain/user.entity';
 import { InventoryService } from '../../application/inventory.service';
+import { AdjustStockDto } from './dto/adjust-stock.dto';
 import { CreateInventoryItemDto } from './dto/create-inventory-item.dto';
 import { UpdateInventoryItemDto } from './dto/update-inventory-item.dto';
 
@@ -53,7 +53,7 @@ export class InventoryController {
   @Patch(':id/increase')
   async increaseStock(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('quantity', ParseIntPipe) quantity: number,
+    @Body() { quantity }: AdjustStockDto,
   ) {
     return await this.inventoryService.adjustStock(id, quantity, 'increase');
   }
@@ -63,7 +63,7 @@ export class InventoryController {
   @Patch(':id/decrease')
   async decreaseStock(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('quantity', ParseIntPipe) quantity: number,
+    @Body() { quantity }: AdjustStockDto,
   ) {
     return await this.inventoryService.adjustStock(id, quantity, 'decrease');
   }

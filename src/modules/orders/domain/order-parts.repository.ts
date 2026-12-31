@@ -5,6 +5,8 @@ export abstract class OrderPartsRepository {
   // Añadir un repuesto a la orden
   abstract addPart(orderPart: OrderPart): Promise<void>;
 
+  abstract findById(orderPartId: string): Promise<OrderPart | null>;
+
   // Listar todos los repuestos que tiene una orden específica
   abstract findByOrderId(orderId: string): Promise<OrderPart[]>;
 

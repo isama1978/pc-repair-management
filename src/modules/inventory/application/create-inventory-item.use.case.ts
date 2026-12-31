@@ -20,7 +20,7 @@ export class CreateInventoryItemUseCase {
       category: dto.category,
       stock: dto.stock || 0,
       unitPrice: dto.unitPrice,
-      minStockAlert: dto.minStockAlert || 2,
+      minStockAlert: dto.minStockAlert ?? 2,
     });
 
     await this.inventoryRepo.save(newItem);

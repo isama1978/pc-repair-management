@@ -26,4 +26,22 @@ describe('InventoryItem Entity', () => {
 
     expect(item.isLowStock()).toBe(true);
   });
+
+  it.each([0, -5, 1.5, NaN])('rechaza la cantidad %s al ajustar stock', (n) => {
+    const item = new InventoryItem({
+      sku: 'TEST-01',
+      nameKey: 'Test',
+      stock: 5,
+      unitPrice: 10,
+      minStockAlert: 0,
+    });
+
+    expect(() => item.addStock(n)).toThrow(
+      'QUANTITY_MUST_BE_GREATER_THAN_ZERO',
+    );
+    expect(() => item.decreaseStock(n)).toThrow(
+      'QUANTITY_MUST_BE_GREATER_THAN_ZERO',
+    );
+    expect(item.stock).toBe(5);
+  });
 });
