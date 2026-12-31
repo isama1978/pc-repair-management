@@ -4,7 +4,6 @@ import {
   Body,
   Res,
   HttpStatus,
-  UseGuards,
   Get,
   Param,
   Patch,
@@ -12,14 +11,12 @@ import {
 import { CreateClientUseCase } from '../../application/create-client.use-case';
 import { CreateClientDto } from './dto/create-client-dto';
 import type { Response } from 'express';
-import { AuthGuard } from '@nestjs/passport';
 import { FindClientByDniUseCase } from '../../application/find-client-by-dni.use-case';
 import { FindClientByNameUseCase } from '../../application/find-client-by-name.use-case';
 import { UpdateClientDto } from './dto/update-client-dto';
 import { UpdateClientUseCase } from '../../application/update-client.use-case';
 
 @Controller('clients')
-@UseGuards(AuthGuard('jwt'))
 export class ClientController {
   constructor(
     private readonly createClientUseCase: CreateClientUseCase,

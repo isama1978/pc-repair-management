@@ -7,11 +7,26 @@ import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/app.setup';
 
-describe('Base técnica (e2e)', () => {
+type Method = 'get' | 'post' | 'patch';
+
+describe('API (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
-  const email = `e2e-${Date.now()}@example.com`;
+  const run = Date.now();
   const password = 'secreto1';
+  const emails = {
+    ADMIN: `e2e-admin-${run}@example.com`,
+    TECH: `e2e-tech-${run}@example.com`,
+  };
+  const tokens = { ADMIN: '', TECH: '' };
+
+  const login = (email: string) =>
+    request(app.getHttpServer()).post('/auth/login').send({ email, password });
+
+  const call = (method: Method, url: string, role: keyof typeof tokens) =>
+    request(app.getHttpServer())
+      [method](url)
+      .set('Authorization', `Bearer ${tokens[role]}`);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -23,71 +38,139 @@ describe('Base técnica (e2e)', () => {
     await app.init();
 
     dataSource = app.get(DataSource);
-    await dataSource.query(
-      'INSERT INTO users (email, password_hash, full_name) VALUES ($1, $2, $3)',
-      [email, await bcrypt.hash(password, 4), 'Técnico de prueba'],
-    );
+    const hash = await bcrypt.hash(password, 4);
+    for (const role of ['ADMIN', 'TECH'] as const) {
+      await dataSource.query(
+        'INSERT INTO users (email, password_hash, full_name, role) VALUES ($1, $2, $3, $4)',
+        [emails[role], hash, 'Usuario de prueba', role],
+      );
+      const { body } = await login(emails[role]).expect(200);
+      tokens[role] = body.access_token;
+    }
   }, 30_000);
 
   afterAll(async () => {
-    await dataSource?.query('DELETE FROM users WHERE email = $1', [email]);
+    await dataSource?.query('DELETE FROM users WHERE email = ANY($1)', [
+      Object.values(emails),
+    ]);
+    await dataSource?.query('DELETE FROM inventory WHERE sku LIKE $1', [
+      `E2E-${run}%`,
+    ]);
     await app?.close();
   });
 
-  const login = () =>
-    request(app.getHttpServer()).post('/auth/login').send({ email, password });
+  describe('base de datos', () => {
+    it('las migraciones crean el esquema completo', async () => {
+      const rows: { table_name: string }[] = await dataSource.query(
+        `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`,
+      );
 
-  it('las migraciones crean el esquema completo', async () => {
-    const rows: { table_name: string }[] = await dataSource.query(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`,
+      expect(rows.map((row) => row.table_name)).toEqual(
+        expect.arrayContaining([
+          'clients',
+          'inventory',
+          'order_history',
+          'order_parts',
+          'repair_orders',
+          'users',
+        ]),
+      );
+      expect(await dataSource.showMigrations()).toBe(false);
+    });
+
+    it('rechaza stock negativo y DNI repetido', async () => {
+      await expect(
+        dataSource.query(
+          `INSERT INTO inventory (sku, name_key, stock) VALUES ('NEG', 'x', -1)`,
+        ),
+      ).rejects.toThrow('inventory_stock_check');
+      await expect(
+        dataSource.query(
+          `INSERT INTO clients (full_name, dni) VALUES ('a', 'dup'), ('b', 'dup')`,
+        ),
+      ).rejects.toThrow('clients_dni_key');
+    });
+  });
+
+  describe('acceso', () => {
+    const id = '00000000-0000-4000-8000-000000000000';
+    const inventoryWrites: [Method, string][] = [
+      ['post', '/inventory'],
+      ['patch', `/inventory/${id}`],
+      ['patch', `/inventory/${id}/increase`],
+      ['patch', `/inventory/${id}/decrease`],
+    ];
+    const reads: [Method, string][] = [
+      ['get', '/inventory'],
+      ['get', '/inventory/low-stock'],
+      ['get', '/orders'],
+    ];
+
+    it.each([
+      ...reads,
+      ...inventoryWrites,
+      ['get', '/clients/dni/1'],
+      ['post', '/clients'],
+      ['post', '/orders'],
+      ['patch', `/orders/${id}`],
+    ] as [Method, string][])(
+      'sin sesión, %s %s da 401',
+      async (method, url) => {
+        await request(app.getHttpServer())[method](url).expect(401);
+      },
     );
 
-    expect(rows.map((row) => row.table_name)).toEqual(
-      expect.arrayContaining([
-        'clients',
-        'inventory',
-        'order_history',
-        'order_parts',
-        'repair_orders',
-        'users',
-      ]),
+    it('un token inválido da 401', async () => {
+      await request(app.getHttpServer())
+        .get('/inventory')
+        .set('Authorization', 'Bearer no-es-un-token')
+        .expect(401);
+    });
+
+    it.each(reads)('un técnico puede usar %s %s', async (method, url) => {
+      await call(method, url, 'TECH').expect(200);
+    });
+
+    it.each(inventoryWrites)(
+      'un técnico no puede usar %s %s: da 403',
+      async (method, url) => {
+        await call(method, url, 'TECH').expect(403);
+      },
     );
-    expect(await dataSource.showMigrations()).toBe(false);
-  });
 
-  it('la base rechaza stock negativo y DNI repetido', async () => {
-    await expect(
-      dataSource.query(
-        `INSERT INTO inventory (sku, name_key, stock) VALUES ('NEG', 'x', -1)`,
-      ),
-    ).rejects.toThrow('inventory_stock_check');
-    await expect(
-      dataSource.query(
-        `INSERT INTO clients (full_name, dni) VALUES ('a', 'dup'), ('b', 'dup')`,
-      ),
-    ).rejects.toThrow('clients_dni_key');
-  });
+    it('un administrador puede crear, editar y ajustar repuestos', async () => {
+      const sku = `E2E-${run}`;
+      await call('post', '/inventory', 'ADMIN')
+        .send({ sku, nameKey: 'RAM', category: 'RAM', stock: 5, unitPrice: 10 })
+        .expect(201);
+      const [item]: { id: string }[] = await dataSource.query(
+        'SELECT id FROM inventory WHERE sku = $1',
+        [sku],
+      );
 
-  it('exige un token en las rutas protegidas', async () => {
-    await request(app.getHttpServer()).get('/orders').expect(401);
-  });
+      await call('patch', `/inventory/${item.id}`, 'ADMIN')
+        .send({ unitPrice: 20 })
+        .expect(200);
+      await call('patch', `/inventory/${item.id}/increase`, 'ADMIN')
+        .send({ quantity: 3 })
+        .expect(200);
+      await call('patch', `/inventory/${item.id}/decrease`, 'ADMIN')
+        .send({ quantity: 1 })
+        .expect(200);
 
-  it('permite ingresar y usar el token', async () => {
-    const { body } = await login().expect(200);
-
-    await request(app.getHttpServer())
-      .get('/orders')
-      .set('Authorization', `Bearer ${body.access_token}`)
-      .expect(200);
+      expect(
+        await dataSource.query(
+          'SELECT stock, unit_price FROM inventory WHERE id = $1',
+          [item.id],
+        ),
+      ).toEqual([{ stock: 7, unit_price: '20.00' }]);
+    });
   });
 
   it('traduce los errores de dominio', async () => {
-    const { body } = await login();
-    const { body: error } = await request(app.getHttpServer())
-      .post('/inventory?lang=es')
-      .set('Authorization', `Bearer ${body.access_token}`)
+    const { body } = await call('post', '/inventory?lang=es', 'ADMIN')
       .send({
-        sku: 'E2E',
+        sku: `E2E-${run}-NEG`,
         nameKey: 'x',
         category: 'x',
         stock: -1,
@@ -95,7 +178,7 @@ describe('Base técnica (e2e)', () => {
       })
       .expect(400);
 
-    expect(error.message).toBe(
+    expect(body.message).toBe(
       'El stock de inventario no puede ser menor a cero.',
     );
   });

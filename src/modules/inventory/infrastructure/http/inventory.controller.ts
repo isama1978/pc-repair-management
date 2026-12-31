@@ -8,6 +8,8 @@ import {
   ParseUUIDPipe,
   ParseIntPipe,
 } from '@nestjs/common';
+import { Roles } from '../../../../common/decorators/roles.decorator';
+import { UserRole } from '../../../auth/domain/user.entity';
 import { InventoryService } from '../../application/inventory.service';
 import { CreateInventoryItemDto } from './dto/create-inventory-item.dto';
 import { UpdateInventoryItemDto } from './dto/update-inventory-item.dto';
@@ -29,6 +31,7 @@ export class InventoryController {
   }
 
   // 3. Crear un nuevo ítem en el catálogo
+  @Roles(UserRole.ADMIN)
   @Post()
   async create(@Body() createDto: CreateInventoryItemDto) {
     // Aquí llamarías al CreateInventoryItemUseCase a través del service
@@ -36,6 +39,7 @@ export class InventoryController {
   }
 
   // 4. Actualizar datos básicos (Precio, Nombre, Categoría)
+  @Roles(UserRole.ADMIN)
   @Patch(':id')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -45,6 +49,7 @@ export class InventoryController {
   }
 
   // 5. Ajuste manual de stock (Entrada de mercadería)
+  @Roles(UserRole.ADMIN)
   @Patch(':id/increase')
   async increaseStock(
     @Param('id', ParseUUIDPipe) id: string,
@@ -54,6 +59,7 @@ export class InventoryController {
   }
 
   // 6. Ajuste manual de stock (Mermas o roturas)
+  @Roles(UserRole.ADMIN)
   @Patch(':id/decrease')
   async decreaseStock(
     @Param('id', ParseUUIDPipe) id: string,

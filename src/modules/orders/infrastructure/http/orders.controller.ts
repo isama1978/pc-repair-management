@@ -7,7 +7,6 @@ import {
   Body,
   Res,
   HttpStatus,
-  UseGuards,
   Patch,
   Param,
   Get,
@@ -16,7 +15,6 @@ import {
 import { CreateOrderUseCase } from '../../application/create-order.use-case';
 import { CreateOrderDto } from './dto/create-order.dto';
 import type { Response } from 'express';
-import { AuthGuard } from '@nestjs/passport';
 import { GetUser } from '../../../../common/decorators/get-user.decorator';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { UpdateOrderStatusUseCase } from '../../application/update-order-status.use-case';
@@ -32,7 +30,6 @@ import { FindOrdersBySerialNumberUseCase } from '../../application/find-orders-b
 import { FindOrdersByStatusUseCase } from '../../application/find-orders-by-client-status.use-case';
 
 @Controller('orders')
-@UseGuards(AuthGuard('jwt'))
 export class OrdersController {
   constructor(
     private readonly createOrderUseCase: CreateOrderUseCase,
@@ -73,7 +70,6 @@ export class OrdersController {
   }
 
   @Patch(':id')
-  @UseGuards(AuthGuard('jwt'))
   async updateStatus(
     @Param('id') id: string,
     @GetUser('userId') userId: string,
