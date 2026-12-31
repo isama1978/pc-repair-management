@@ -2,7 +2,6 @@
   "VALIDATION_ERROR": "Some of the data is invalid. Check the details of each field.",
   "INVALID_DATA": "One of the values sent is not valid.",
   "INVALID_ID": "The identifier in the URL is not valid.",
-  "INVALID_STATUS": "The requested status does not exist.",
   "BAD_REQUEST": "The request is not valid.",
   "PAYLOAD_TOO_LARGE": "The request is too large.",
   "ROUTE_NOT_FOUND": "The requested URL does not exist.",
@@ -33,6 +32,7 @@
 
   "INVALID_STATUS_TRANSITION": "The order cannot go from {from} to {to}.",
   "CANNOT_UPDATE_CANCELLED_ORDER": "This order is cancelled and cannot be modified.",
+  "CANCELLATION_REASON_REQUIRED": "A cancellation reason is required.",
   "USE_CANCEL_OPERATION": "To cancel an order, use the cancel operation.",
   "USE_DELIVER_OPERATION": "To deliver an order, use the deliver operation.",
   "CANNOT_CHANGE_PARTS_IN_STATUS": "Parts cannot be changed while the order is {status}.",

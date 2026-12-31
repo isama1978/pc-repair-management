@@ -35,15 +35,25 @@ export interface WorkOrderProps {
   technicianName?: string;
   createdAt?: Date;
   updatedAt?: Date;
+  /** Fecha de entrega prevista. */
   deliveryDate?: Date;
+  /** Fecha en que el cliente retiró el equipo. */
+  deliveredAt?: Date;
+  cancellationReason?: string;
   technicalDiagnosis?: string;
 }
 
+/** Datos que define el dominio o la base, nunca quien llama. */
+type ManagedProps =
+  | 'id'
+  | 'folio'
+  | 'status'
+  | 'totalAmount'
+  | 'deliveredAt'
+  | 'cancellationReason';
+
 /** Datos para abrir una orden. El estado y el total los define el dominio. */
-export type NewWorkOrderProps = Omit<
-  WorkOrderProps,
-  'id' | 'folio' | 'status' | 'totalAmount'
->;
+export type NewWorkOrderProps = Omit<WorkOrderProps, ManagedProps>;
 
 const ensureValidLaborCost = (laborCost?: number | null) => {
   if (laborCost != null && laborCost < 0) {
@@ -92,9 +102,7 @@ export class WorkOrder {
    * Bloquea la edición si la orden ya fue entregada o cancelada.
    */
   public updateTechnicalData(
-    data: Partial<
-      Omit<WorkOrderProps, 'id' | 'clientId' | 'status' | 'totalAmount'>
-    >,
+    data: Partial<Omit<WorkOrderProps, ManagedProps | 'clientId'>>,
   ): void {
     if (this.props.status === WorkOrderStatus.DELIVERED) {
       // Usamos la clave específica del JSON
@@ -150,13 +158,18 @@ export class WorkOrder {
   }
 
   /** Cancela la orden. Solo queda por cobrar la mano de obra. */
-  public cancel(): void {
+  public cancel(reason: string): void {
+    if (!reason?.trim()) {
+      throw new InvalidDomainValueException('CANCELLATION_REASON_REQUIRED');
+    }
     this.transitionTo(WorkOrderStatus.CANCELLED);
+    this.props.cancellationReason = reason.trim();
     this.recalculateTotal(0);
   }
 
   public deliver(): void {
     this.transitionTo(WorkOrderStatus.DELIVERED);
+    this.props.deliveredAt = new Date();
   }
 
   public ensureCanChangeParts(): void {
@@ -243,6 +256,12 @@ export class WorkOrder {
   }
   get deliveryDate() {
     return this.props.deliveryDate;
+  }
+  get deliveredAt() {
+    return this.props.deliveredAt;
+  }
+  get cancellationReason() {
+    return this.props.cancellationReason;
   }
   get technicalDiagnosis() {
     return this.props.technicalDiagnosis;

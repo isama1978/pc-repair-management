@@ -144,7 +144,7 @@ describe('Transacciones y concurrencia (e2e)', () => {
 
     const responses = await Promise.all(
       Array.from({ length: 5 }, () =>
-        send('patch', `/orders/${orderId}/cancel`, {}),
+        send('patch', `/orders/${orderId}/cancel`, { reason: 'prueba' }),
       ),
     );
 

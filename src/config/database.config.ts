@@ -1,5 +1,6 @@
 import { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
 import { InitialSchema1767200000000 } from '../database/migrations/1767200000000-InitialSchema';
+import { DeliveryAndCancellation1767300000000 } from '../database/migrations/1767300000000-DeliveryAndCancellation';
 import { EnvironmentVariables } from './env.validation';
 
 // Única fuente de la conexión: la usan la API y la CLI de migraciones.
@@ -18,7 +19,10 @@ export function buildDatabaseOptions(
       : false,
     synchronize: false,
     logging: false,
-    migrations: [InitialSchema1767200000000],
+    migrations: [
+      InitialSchema1767200000000,
+      DeliveryAndCancellation1767300000000,
+    ],
     migrationsRun: env.DB_MIGRATIONS_RUN,
   };
 }

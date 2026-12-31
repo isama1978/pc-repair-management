@@ -16,7 +16,7 @@ export class CancelOrderUseCase {
     private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
-  async execute(orderId: string, actor: Actor, notes?: string): Promise<void> {
+  async execute(orderId: string, actor: Actor, reason: string): Promise<void> {
     await this.unitOfWork.run(async () => {
       // 1. Validar la orden
       const order = await this.orderRepo.findByIdForUpdate(orderId);
@@ -26,7 +26,7 @@ export class CancelOrderUseCase {
       const oldStatus = order.status; // 👈 Guardamos el estado previo para el historial
 
       // 🛡️ La entidad valida el cambio y ajusta el total
-      order.cancel();
+      order.cancel(reason);
 
       // 2 y 3. Devolución de repuestos (Tu lógica actual)
       const assignedParts = await this.orderPartsRepo.findByOrderId(orderId);
@@ -51,7 +51,7 @@ export class CancelOrderUseCase {
         OrderHistory.fromOrder(orderId, order, {
           userId: actor.userId,
           previousStatus: oldStatus,
-          notes: notes || 'Orden cancelada: repuestos devueltos al stock',
+          notes: order.cancellationReason!,
         }),
       );
     });

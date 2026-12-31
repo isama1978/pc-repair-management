@@ -142,6 +142,8 @@ describe('Respuestas y errores (e2e)', () => {
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
         deliveryDate: '2030-03-15T00:00:00.000Z',
+        deliveredAt: null,
+        cancellationReason: null,
         parts: [
           {
             id: expect.any(String),
@@ -157,40 +159,16 @@ describe('Respuestas y errores (e2e)', () => {
       expect(added.body).toEqual(body);
     });
 
-    it('todos los listados devuelven los mismos campos', async () => {
+    it('el listado devuelve los mismos campos que el detalle, sin repuestos', async () => {
       const serialNumber = `${run}-SN`;
       const { parts, ...order } = await createOrder({ serialNumber });
       expect(parts).toEqual([]);
 
-      for (const url of [
-        '/orders',
-        '/orders/my-orders',
-        `/orders/${run}/dni`,
-        `/orders/${serialNumber}/serial-number`,
-        '/orders/RECIBIDO/orders',
-      ]) {
-        const { body } = await send('get', url).expect(200);
-        expect([url, body.find((o: any) => o.id === order.id)]).toEqual([
-          url,
-          order,
-        ]);
-      }
-    });
-
-    it('el número de serie devuelve todos los ingresos del equipo', async () => {
-      const serialNumber = `${run}-REPETIDO`;
-      const first = await createOrder({ serialNumber });
-      const second = await createOrder({ serialNumber });
-
       const { body } = await send(
         'get',
-        `/orders/${serialNumber}/serial-number`,
+        `/orders?serialNumber=${serialNumber}`,
       ).expect(200);
-
-      expect(body.map((o: any) => o.folio)).toEqual([
-        second.folio,
-        first.folio,
-      ]);
+      expect(body).toEqual({ items: [order], total: 1, page: 1, limit: 20 });
     });
 
     it('una orden sin técnico, cliente completo ni importes no rompe el formato', async () => {
@@ -386,14 +364,6 @@ describe('Respuestas y errores (e2e)', () => {
         'INVALID_ID',
       ],
       [
-        'estado inexistente',
-        'get',
-        '/orders/ROTO/orders',
-        undefined,
-        400,
-        'INVALID_STATUS',
-      ],
-      [
         'ruta inexistente',
         'get',
         '/no-existe',
@@ -554,7 +524,7 @@ describe('Respuestas y errores (e2e)', () => {
         .spyOn(Logger.prototype, 'error')
         .mockImplementation(() => undefined);
       jest
-        .spyOn(app.get(WorkOrderRepository, { strict: false }), 'findAll')
+        .spyOn(app.get(WorkOrderRepository, { strict: false }), 'search')
         .mockRejectedValueOnce(new Error('relation "secreta" no existe'));
 
       const { body } = await send('get', '/orders').expect(500);

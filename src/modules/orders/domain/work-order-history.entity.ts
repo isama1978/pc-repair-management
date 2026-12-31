@@ -23,7 +23,7 @@ export class OrderHistory {
   static fromOrder(
     orderId: string,
     order: WorkOrder,
-    change: { userId: string; previousStatus: string; notes: string },
+    change: { userId: string; previousStatus?: string; notes: string },
   ): OrderHistory {
     return new OrderHistory({
       ...change,

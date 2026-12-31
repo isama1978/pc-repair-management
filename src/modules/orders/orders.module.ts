@@ -7,8 +7,7 @@ import { WorkOrderRepository } from './domain/work-order.repository';
 import { TypeOrmWorkOrderRepository } from './infrastructure/persistence/typeorm-work-order.repository';
 import { CreateOrderUseCase } from './application/create-order.use-case';
 import { UpdateOrderStatusUseCase } from './application/update-order-status.use-case';
-import { FindAllOrdersUseCase } from './application/find-all-orders.use-case';
-import { FindOrdersByTechnicianUseCase } from './application/find-orders-by-technician.use-case';
+import { SearchOrdersUseCase } from './application/search-orders.use-case';
 import { WorkOrderHistoryOrmEntity } from './infrastructure/persistence/work-order-history.orm-entity';
 import { GetOrderHistoryUseCase } from './application/get-order-history.use-case';
 import { DeliverOrderUseCase } from './application/deliver-order.use-case';
@@ -23,9 +22,6 @@ import { RemovePartFromOrderUseCase } from './application/remove-part-from-order
 import { AddPartToOrderUseCase } from './application/add-part-to-order.use-case';
 import { GetOrderUseCase } from './application/get-order.use-case';
 import { FindInventoryItemsByOrderIdUseCase } from './application/find-inventory-item-by-order-id.use-case';
-import { FindOrdersByClientDniUseCase } from './application/find-orders-by-client-dni.use-case';
-import { FindOrdersBySerialNumberUseCase } from './application/find-orders-by-client-serial-number.use-case';
-import { FindOrdersByStatusUseCase } from './application/find-orders-by-client-status.use-case';
 
 @Module({
   imports: [
@@ -41,17 +37,13 @@ import { FindOrdersByStatusUseCase } from './application/find-orders-by-client-s
     GetOrderUseCase,
     CreateOrderUseCase,
     UpdateOrderStatusUseCase,
-    FindAllOrdersUseCase,
-    FindOrdersByTechnicianUseCase,
+    SearchOrdersUseCase,
     GetOrderHistoryUseCase,
     CancelOrderUseCase,
     DeliverOrderUseCase,
     AddPartToOrderUseCase,
     RemovePartFromOrderUseCase,
     FindInventoryItemsByOrderIdUseCase,
-    FindOrdersBySerialNumberUseCase,
-    FindOrdersByStatusUseCase,
-    FindOrdersByClientDniUseCase,
     {
       provide: WorkOrderRepository,
       useClass: TypeOrmWorkOrderRepository,

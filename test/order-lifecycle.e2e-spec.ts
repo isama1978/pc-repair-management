@@ -35,6 +35,8 @@ describe('Ciclo de vida de una orden (e2e)', () => {
       .set('Authorization', `Bearer ${tokens[user]}`)
       .send(body);
 
+  const reason = 'El cliente no aceptó el presupuesto';
+
   const createOrder = async () => {
     const { body } = await send('post', '/orders', {
       clientId,
@@ -122,7 +124,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
 
     expect(await statusOf(id)).toBe('ENTREGADO');
     const { body } = await send('get', `/orders/${id}/history`).expect(200);
-    expect(body).toHaveLength(6);
+    expect(body).toHaveLength(7);
     expect(body[0]).toMatchObject({
       previousStatus: 'LISTO',
       newStatus: 'ENTREGADO',
@@ -130,7 +132,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
 
     // Una orden entregada es definitiva.
     await setStatus(id, 'REPARANDO').expect(400);
-    await send('patch', `/orders/${id}/cancel`).expect(400);
+    await send('patch', `/orders/${id}/cancel`, { reason }).expect(400);
   });
 
   it('no permite saltear estados y explica por qué', async () => {
@@ -154,7 +156,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
     expect(body.message).toContain('operación de cancelación');
     await setStatus(id, 'ENTREGADO').expect(400);
 
-    await send('patch', `/orders/${id}/cancel`).expect(200);
+    await send('patch', `/orders/${id}/cancel`, { reason }).expect(200);
     expect(await stock()).toBe(before);
     await setStatus(id, 'REPARANDO').expect(400);
   });
@@ -167,7 +169,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
 
     const { body } = await add().expect(400);
     expect(body.message).toContain('RECIBIDO');
-    await send('patch', `/orders/${id}/cancel`).expect(200);
+    await send('patch', `/orders/${id}/cancel`, { reason }).expect(200);
     await add().expect(400);
     expect(await stock()).toBe(before);
   });
@@ -178,7 +180,9 @@ describe('Ciclo de vida de una orden (e2e)', () => {
 
     await send('get', `/orders/${id}/history`, {}, 'other').expect(200);
     await setStatus(id, 'PRESUPUESTADO', 'other').expect(403);
-    await send('patch', `/orders/${id}/cancel`, {}, 'other').expect(403);
+    await send('patch', `/orders/${id}/cancel`, { reason }, 'other').expect(
+      403,
+    );
     await send('patch', `/orders/${id}/deliver`, {}, 'other').expect(403);
     await send(
       'post',

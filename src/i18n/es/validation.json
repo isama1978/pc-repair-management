@@ -7,6 +7,8 @@
   "isNumber": "Debe ser un número con hasta 2 decimales.",
   "isDate": "Debe ser una fecha válida en formato ISO 8601, por ejemplo 2026-03-15.",
   "isEnum": "Debe ser uno de estos valores: {values}.",
+  "min": "Debe ser {min} o más.",
+  "max": "Debe ser {max} o menos.",
   "maxLength": "No puede tener más de {max} caracteres.",
   "minLength": "Debe tener al menos {min} caracteres.",
   "whitelistValidation": "Este campo no se admite."

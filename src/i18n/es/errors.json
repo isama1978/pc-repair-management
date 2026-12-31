@@ -2,7 +2,6 @@
   "VALIDATION_ERROR": "Hay datos inválidos. Revisá el detalle de cada campo.",
   "INVALID_DATA": "Alguno de los valores enviados no es válido.",
   "INVALID_ID": "El identificador de la dirección no es válido.",
-  "INVALID_STATUS": "El estado indicado no existe.",
   "BAD_REQUEST": "El pedido no es válido.",
   "PAYLOAD_TOO_LARGE": "El pedido es demasiado grande.",
   "ROUTE_NOT_FOUND": "La dirección solicitada no existe.",
@@ -33,6 +32,7 @@
 
   "INVALID_STATUS_TRANSITION": "La orden no puede pasar de {from} a {to}.",
   "CANNOT_UPDATE_CANCELLED_ORDER": "Esta orden está cancelada y no puede modificarse.",
+  "CANCELLATION_REASON_REQUIRED": "Hay que indicar el motivo de la cancelación.",
   "USE_CANCEL_OPERATION": "Para cancelar una orden hay que usar la operación de cancelación.",
   "USE_DELIVER_OPERATION": "Para entregar una orden hay que usar la operación de entrega.",
   "CANNOT_CHANGE_PARTS_IN_STATUS": "No se pueden modificar los repuestos con la orden en estado {status}.",

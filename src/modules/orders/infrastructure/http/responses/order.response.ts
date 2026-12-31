@@ -24,6 +24,8 @@ export const toOrderResponse = (order: WorkOrder) => ({
   createdAt: order.createdAt,
   updatedAt: order.updatedAt,
   deliveryDate: order.deliveryDate ?? null,
+  deliveredAt: order.deliveredAt ?? null,
+  cancellationReason: order.cancellationReason ?? null,
 });
 
 export const toOrderPartResponse = (part: OrderPart) => ({

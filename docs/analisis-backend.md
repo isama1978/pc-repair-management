@@ -813,6 +813,33 @@ Formato de error:
 - Los DNI y SKU repetidos los detecta la base, así que dos altas simultáneas no se duplican.
 - Las reglas de negocio incumplidas (stock insuficiente, cambio de estado no permitido) siguen respondiendo 400.
 
+### Alta, búsqueda y cierre de órdenes (etapa 5)
+
+| Historia | Estado | Detalle |
+|---|---|---|
+| HU-18 | ✅ Completa | El alta y la nota inicial quedan en el historial, en la misma transacción que la orden |
+| HU-20 | ✅ Completa | `GET /orders` con filtros combinables, paginación y orden |
+| HU-26 | ✅ Completa | La fecha real se guarda en `deliveredAt`, aparte de la prevista (`deliveryDate`) |
+| HU-25 | 🟡 Parcial | Se exige un motivo y se guarda en la orden. Falta conservar qué repuestos se habían usado |
+
+**Resueltos:** BUG-26 y FAL-08. **Parcial:** FAL-12 (faltan los listados de clientes e inventario).
+
+Parámetros de `GET /orders`, todos opcionales:
+
+| Parámetro | Valor |
+|---|---|
+| `status` | Un estado de la orden |
+| `technicianId` | Id del técnico, o `me` para las propias |
+| `dni`, `serialNumber` | Valor exacto |
+| `from`, `to` | Fecha de ingreso, con ambos extremos incluidos. Sin hora, el día se cuenta en UTC |
+| `page`, `limit` | Por defecto 1 y 20; como máximo, 100 por página |
+| `sort` | `desc` (las más nuevas primero, por defecto) o `asc` |
+
+- La respuesta es `{ items, total, page, limit }`.
+- Reemplaza a `/orders/my-orders`, `/orders/:dni/dni`, `/orders/:serialNumber/serial-number` y `/orders/:status/orders`, que se eliminaron.
+- `PATCH /orders/:id/cancel` recibe `reason`, obligatorio, en lugar de `notes`.
+- **Requiere la migración** `DeliveryAndCancellation`, que agrega `delivered_at` y `cancellation_reason`. Hay que aplicarla antes de usar esta versión: sin ella fallan las consultas de órdenes. En las órdenes ya entregadas, completa la fecha con la del historial, si existe.
+
 ### Cómo ejecutarlo
 
 ```bash
