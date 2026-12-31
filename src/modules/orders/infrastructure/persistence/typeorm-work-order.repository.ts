@@ -4,11 +4,16 @@
 */
 
 import { Injectable } from '@nestjs/common';
-import { FindOptionsWhere } from 'typeorm';
+import { And, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 import { ClientNotFoundException } from '../../../clients/domain/exceptions/client-not-found.exception';
 import { isForeignKeyViolation } from '../../../common/infrastructure/postgres-errors';
 import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
-import { WorkOrderRepository } from '../../domain/work-order.repository';
+import {
+  OrderFilters,
+  OrderPage,
+  PageRequest,
+  WorkOrderRepository,
+} from '../../domain/work-order.repository';
 import { WorkOrder, WorkOrderStatus } from '../../domain/work-order.entity';
 import { WorkOrderOrmEntity } from './work-order.orm-entity';
 import { WorkOrderHistoryOrmEntity } from './work-order-history.orm-entity';
@@ -31,24 +36,23 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
     return this.unitOfWork.manager.getRepository(WorkOrderHistoryOrmEntity);
   }
 
-  async findAll(): Promise<WorkOrder[]> {
-    return this.findMany({});
-  }
-
-  async findByTechnician(technicianId: string): Promise<WorkOrder[]> {
-    return this.findMany({ technicianId });
-  }
-
-  async findByClientDni(dni: string): Promise<WorkOrder[]> {
-    return this.findMany({ client: { dni } });
-  }
-
-  async findBySerialNumber(serialNumber: string): Promise<WorkOrder[]> {
-    return this.findMany({ serialNumber });
-  }
-
-  async findByStatus(status: WorkOrderStatus): Promise<WorkOrder[]> {
-    return this.findMany({ status });
+  async search(filters: OrderFilters, page: PageRequest): Promise<OrderPage> {
+    const { status, technicianId, clientDni, serialNumber } = filters;
+    const [orms, total] = await this.typeOrmRepository.findAndCount({
+      // TypeORM ignora las condiciones con valor undefined.
+      where: {
+        status,
+        technicianId,
+        serialNumber,
+        client: { dni: clientDni },
+        createdAt: this.dateRange(filters.createdFrom, filters.createdTo),
+      },
+      relations: RELATIONS,
+      order: { folio: page.direction },
+      skip: (page.page - 1) * page.limit,
+      take: page.limit,
+    });
+    return { orders: orms.map((orm) => this.toDomain(orm)), total };
   }
 
   async findById(id: string): Promise<WorkOrder | null> {
@@ -68,15 +72,12 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
     return orm ? this.toDomain(orm) : null;
   }
 
-  private async findMany(
-    where: FindOptionsWhere<WorkOrderOrmEntity>,
-  ): Promise<WorkOrder[]> {
-    const orms = await this.typeOrmRepository.find({
-      where,
-      relations: RELATIONS,
-      order: { folio: 'DESC' },
-    });
-    return orms.map((orm) => this.toDomain(orm));
+  private dateRange(from?: Date, to?: Date) {
+    const limits = [
+      ...(from ? [MoreThanOrEqual(from)] : []),
+      ...(to ? [LessThanOrEqual(to)] : []),
+    ];
+    return limits.length ? And(...limits) : undefined;
   }
 
   async save(order: WorkOrder): Promise<string> {
@@ -122,6 +123,10 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
       updateData.technicianId = order.technicianId;
     if (order.deliveryDate !== undefined)
       updateData.deliveryDate = order.deliveryDate;
+    if (order.deliveredAt !== undefined)
+      updateData.deliveredAt = order.deliveredAt;
+    if (order.cancellationReason !== undefined)
+      updateData.cancellationReason = order.cancellationReason;
     if (order.technicalDiagnosis !== undefined)
       updateData.technicalDiagnosis = order.technicalDiagnosis;
     if (order.serialNumber !== undefined)
@@ -203,6 +208,8 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
       createdAt: orm.createdAt,
       updatedAt: orm.updatedAt,
       deliveryDate: orm.deliveryDate,
+      deliveredAt: orm.deliveredAt ?? undefined,
+      cancellationReason: orm.cancellationReason ?? undefined,
     });
   }
 }

@@ -1,0 +1,15 @@
+import { IsNotEmpty, IsString } from 'class-validator';
+import {
+  MaxChars,
+  MinChars,
+  Trim,
+} from '../../../../../common/validation/decorators';
+
+export class CancelOrderDto {
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MinChars(5)
+  @MaxChars(500)
+  reason: string; // Por qué no se hará la reparación
+}

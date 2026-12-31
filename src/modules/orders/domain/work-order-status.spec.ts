@@ -31,7 +31,7 @@ const orderIn = (status: S, technicianId?: string) =>
   });
 
 const move = (order: WorkOrder, to: S) => {
-  if (to === S.CANCELLED) order.cancel();
+  if (to === S.CANCELLED) order.cancel('motivo');
   else if (to === S.DELIVERED) order.deliver();
   else order.changeStatus(to);
 };
@@ -68,7 +68,7 @@ describe('Máquina de estados de la orden', () => {
 
   it('al cancelar solo queda por cobrar la mano de obra', () => {
     const order = orderIn(S.REPAIRING);
-    order.cancel();
+    order.cancel('motivo');
     expect(order.totalAmount).toBe(100);
   });
 

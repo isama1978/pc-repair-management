@@ -90,4 +90,10 @@ export class WorkOrderOrmEntity {
 
   @Column({ name: 'delivery_date', type: 'timestamptz', nullable: true }) // Nueva columna
   deliveryDate: Date;
+
+  @Column({ name: 'delivered_at', type: 'timestamptz', nullable: true })
+  deliveredAt: Date | null;
+
+  @Column({ name: 'cancellation_reason', type: 'text', nullable: true })
+  cancellationReason: string | null;
 }

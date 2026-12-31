@@ -4,7 +4,9 @@ import {
   IsDate,
   IsEnum,
   isISO8601,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
@@ -16,14 +18,34 @@ export const MaxChars = (max: number) =>
 export const MinChars = (min: number) =>
   MinLength(min, { context: { min: String(min) } });
 
+export const AtLeast = (min: number) =>
+  Min(min, { context: { min: String(min) } });
+
+export const AtMost = (max: number) =>
+  Max(max, { context: { max: String(max) } });
+
 export const IsOneOf = (values: Record<string, string>) =>
   IsEnum(values, { context: { values: Object.values(values).join(', ') } });
 
-/** Fecha ISO 8601 que existe en el calendario. Llega al caso de uso como Date. */
-export const IsIsoDate = () =>
+export const Trim = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Fecha ISO 8601 que existe en el calendario. Llega al caso de uso como Date.
+ * Sin hora es el comienzo del día en UTC, o el final con endOfDay.
+ */
+export const IsIsoDate = ({ endOfDay = false } = {}) =>
   applyDecorators(
-    Transform(({ value }: { value: unknown }) =>
-      isISO8601(value, { strict: true }) ? new Date(value as string) : value,
-    ),
+    Transform(({ value }: { value: unknown }) => {
+      if (!isISO8601(value, { strict: true })) return value;
+      const text = value as string;
+      return new Date(
+        endOfDay && DATE_ONLY.test(text) ? `${text}T23:59:59.999Z` : text,
+      );
+    }),
     IsDate(),
   );
