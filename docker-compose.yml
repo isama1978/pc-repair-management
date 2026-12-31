@@ -21,6 +21,12 @@ services:
       JWT_SECRET: secreto-solo-para-desarrollo-local
     ports:
       - '127.0.0.1:3000:3000'
+    # Responde recién cuando terminó de aplicar las migraciones.
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/docs']
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   db:
     image: postgres:17-alpine

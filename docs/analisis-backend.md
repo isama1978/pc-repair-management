@@ -650,9 +650,9 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-31 · Confiar en los tests** · 🔴 · L
 *Como desarrollador, quiero tests sobre las reglas importantes para cambiar el código sin miedo.*
-- [ ] Hay tests unitarios de entidades y casos de uso, incluidos los errores.
+- [x] Hay tests unitarios de entidades y casos de uso, incluidos los errores.
 - [x] Los e2e recorren el flujo completo contra PostgreSQL.
-- [ ] La cobertura del dominio y la aplicación llega al 80 %.
+- [x] La cobertura del dominio y la aplicación llega al 80 %.
 - *Cubre:* BUG-29
 
 **HU-32 · Validar cada cambio en CI** · 🔴 · S
@@ -668,7 +668,7 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-34 · Entender el proyecto** · 🔴 · S
 *Como persona que evalúa el proyecto, quiero un README claro para entender el problema y las decisiones.*
-- [ ] Incluye descripción, diagramas, instalación, credenciales de demostración y decisiones técnicas.
+- [x] Incluye descripción, diagramas, instalación, credenciales de demostración y decisiones técnicas.
 - *Cubre:* MEJ-01, MEJ-05, MEJ-09
 
 **HU-35 · Operar la API con seguridad básica** · 🟡 · S
@@ -848,17 +848,7 @@ Todas las rutas de `/users` son solo para `ADMIN`.
 - Cuentas: `admin@taller.example`, `lucia@taller.example` y `diego@taller.example`. En una base local, la contraseña es `demo1234`. En una remota hay que elegirla con `SEED_PASSWORD`: la de este documento es pública.
 - El historial guarda la hora de cada cambio y no la de la transacción, así conserva el orden cuando hay varios cambios juntos.
 
-### Cómo ejecutarlo
+### Tests y README (etapa 6)
 
-```bash
-# API y base local, sin configurar nada: http://localhost:3000
-docker compose up -d --build
-# Datos de demostración (opcional). Documentación: http://localhost:3000/docs
-docker compose exec api node dist/database/seed
-
-# Tests e2e
-docker compose up -d --wait db-test
-npm run test:e2e
-```
-
-Para desarrollar con recarga automática: `docker compose up -d db`, copiar `.env.example` como `.env`, y ejecutar `npm run migration:run` y `npm run start:dev`. La base local usa el puerto 5434.
+- Los casos de uso se prueban con repositorios en memoria. La cobertura unitaria de dominio y aplicación pasó del 55 % al 96 % de las líneas, y el CI falla si baja del 80 %.
+- El [README](../README.md) explica cómo ejecutar el proyecto, y [decisiones.md](decisiones.md) reúne las decisiones técnicas con sus alternativas.

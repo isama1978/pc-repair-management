@@ -5,18 +5,26 @@ import { UserRepository } from '../domain/user.repository';
 import { CreateUserUseCase } from './create-user.use-case';
 import { LoginUseCase } from './login.use-case';
 import { PasswordHasher } from './ports/password-hasher';
+import { QueryUsersUseCase } from './query-users.use-case';
 import { UpdateUserUseCase } from './update-user.use-case';
+
+/** Como una base real, devuelve copias: editar una no cambia lo guardado. */
+const copy = ({ id, email, fullName, role, isActive, passwordHash }: User) =>
+  new User({ id, email, fullName, role, isActive, passwordHash });
 
 class FakeUsers extends UserRepository {
   constructor(private readonly users: User[]) {
     super();
   }
-  findById = async (id: string) => this.users.find((u) => u.id === id) ?? null;
+  private find(matches: (user: User) => boolean) {
+    const found = this.users.find(matches);
+    return found ? copy(found) : null;
+  }
+  findById = async (id: string) => this.find((u) => u.id === id);
   findByIdForUpdate = this.findById;
-  findByEmail = async (email: string) =>
-    this.users.find((u) => u.email === email) ?? null;
+  findByEmail = async (email: string) => this.find((u) => u.email === email);
   findActiveAdminsForUpdate = async () =>
-    this.users.filter((u) => u.isActiveAdmin);
+    this.users.filter((u) => u.isActiveAdmin).map(copy);
   search = async () => ({ items: this.users, total: this.users.length });
   save = jest.fn(async (user: User) => user);
   update = jest.fn(async () => undefined);
@@ -130,6 +138,50 @@ describe('UpdateUserUseCase', () => {
     await expect(setup().useCase.setActive('x', true)).rejects.toThrow(
       'USER_NOT_FOUND',
     );
+  });
+});
+
+describe('UpdateUserUseCase: email', () => {
+  const setup = () =>
+    new UpdateUserUseCase(
+      unitOfWork,
+      new FakeUsers([user('ana', UserRole.TECH), user('eva', UserRole.TECH)]),
+      hasher,
+    );
+
+  it('rechaza el de otro usuario y acepta reenviar el propio', async () => {
+    await expect(
+      setup().execute('ana', { email: 'EVA@example.com' }),
+    ).rejects.toThrow('EMAIL_ALREADY_EXISTS');
+    const ana = await setup().execute('ana', { email: 'ana@example.com' });
+    expect(ana.email).toBe('ana@example.com');
+  });
+
+  it('rechaza una contraseña corta', async () => {
+    await expect(setup().execute('ana', { password: '123' })).rejects.toThrow(
+      'PASSWORD_TOO_SHORT',
+    );
+  });
+});
+
+describe('QueryUsersUseCase', () => {
+  const query = new QueryUsersUseCase(
+    new FakeUsers([
+      user('ana', UserRole.TECH),
+      user('baja', UserRole.TECH, false),
+    ]),
+  );
+
+  it('una sesión solo es vigente si el usuario existe y está activo', async () => {
+    expect((await query.findActive('ana'))?.id).toBe('ana');
+    expect(await query.findActive('baja')).toBeNull();
+    expect(await query.findActive('x')).toBeNull();
+  });
+
+  it('muestra también a los desactivados e informa si no existe', async () => {
+    expect((await query.findById('baja')).isActive).toBe(false);
+    await expect(query.findById('x')).rejects.toThrow('USER_NOT_FOUND');
+    expect((await query.search({}, { page: 1, limit: 20 })).total).toBe(2);
   });
 });
 
