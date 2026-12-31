@@ -3,7 +3,7 @@ import { WorkOrderRepository } from 'src/modules/orders/domain/work-order.reposi
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
 import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
 import { UnitOfWork } from '../../common/application/unit-of-work';
-import { WorkOrderStatus } from 'src/modules/orders/domain/work-order.entity';
+import { Actor } from '../../common/domain/actor';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 
@@ -16,16 +16,17 @@ export class CancelOrderUseCase {
     private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
-  async execute(orderId: string, technicianId: string, notes?: string) {
+  async execute(orderId: string, actor: Actor, notes?: string) {
     return await this.unitOfWork.run(async () => {
       // 1. Validar la orden
       const order = await this.orderRepo.findByIdForUpdate(orderId);
       if (!order) throw new OrderNotFoundException(orderId);
+      order.ensureCanBeModifiedBy(actor);
 
       const oldStatus = order.status; // 👈 Guardamos el estado previo para el historial
 
-      // 🛡️ La entidad se encarga de la validación
-      order.canBeCancelled();
+      // 🛡️ La entidad valida el cambio y ajusta el total
+      order.cancel();
 
       // 2 y 3. Devolución de repuestos (Tu lógica actual)
       const assignedParts = await this.orderPartsRepo.findByOrderId(orderId);
@@ -42,34 +43,22 @@ export class CancelOrderUseCase {
         await this.orderPartsRepo.removePart(assigned.id!);
       }
 
-      // 4. Resetear la orden
-      const laborCost = Number(order.laborCost || 0);
-      order.updateTechnicalData({ totalAmount: laborCost });
-      order.changeStatus(WorkOrderStatus.CANCELLED);
-
+      // 4. Guardar la orden
       await this.orderRepo.update(order);
+
       // 5. REGISTRO EN EL HISTORIAL (Dentro de la transacción)
-      // Usamos los getters de la entidad 'order' para tener los datos frescos
-      const historyEntry = new OrderHistory({
-        orderId: orderId,
-        userId: technicianId,
-        previousStatus: oldStatus,
-        newStatus: WorkOrderStatus.CANCELLED,
-        notes: notes || 'Orden cancelada: repuestos devueltos al stock',
-        serialNumber: order.serialNumber,
-        aestheticCondition: order.aestheticCondition,
-        reportedFailure: order.reportedFailure,
-        laborCost: order.laborCost,
-        totalAmount: order.totalAmount,
-        technicalDiagnosis: order.technicalDiagnosis,
-      });
-      // Asumiendo que tu repositorio tiene este método
-      await this.orderRepo.saveHistory(historyEntry);
+      await this.orderRepo.saveHistory(
+        OrderHistory.fromOrder(orderId, order, {
+          userId: actor.userId,
+          previousStatus: oldStatus,
+          notes: notes || 'Orden cancelada: repuestos devueltos al stock',
+        }),
+      );
 
       return {
         message: 'Order cancelled, parts returned to stock and history logged',
         partsRestored: assignedParts.length,
-        newTotal: laborCost,
+        newTotal: order.totalAmount,
       };
     });
   }

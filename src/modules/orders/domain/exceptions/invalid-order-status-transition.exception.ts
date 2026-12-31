@@ -5,7 +5,8 @@ export class InvalidOrderOperationException extends DomainException {
   constructor(
     messageKey: string,
     public readonly currentStatus: string,
+    args?: Record<string, string>,
   ) {
-    super(messageKey, 400); // Pasamos la clave directamente
+    super(messageKey, 400, args); // Pasamos la clave directamente
   }
 }

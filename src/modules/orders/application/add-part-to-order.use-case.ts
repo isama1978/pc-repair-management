@@ -5,6 +5,7 @@ import { InventoryRepository } from '../../inventory/domain/inventory.repository
 import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
 import { OrderPart } from 'src/modules/orders/domain/order-part.entity';
 import { InsufficientStockException } from '../../inventory/domain/exceptions/insufficient-stock.exception';
+import { Actor } from '../../common/domain/actor';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 import { PartNotFoundException } from '../domain/exceptions/part-not-found.exception';
 
@@ -21,10 +22,12 @@ export class AddPartToOrderUseCase {
     orderId,
     partId,
     quantity,
+    actor,
   }: {
     orderId: string;
     partId: string;
     quantity: number;
+    actor: Actor;
   }) {
     // Usamos la transacción para asegurar atomicidad
     return await this.unitOfWork.run(async () => {
@@ -38,6 +41,8 @@ export class AddPartToOrderUseCase {
       if (!order) {
         throw new OrderNotFoundException(orderId);
       }
+      order.ensureCanBeModifiedBy(actor);
+      order.ensureCanAddParts();
       if (!part) {
         throw new PartNotFoundException(partId);
       }

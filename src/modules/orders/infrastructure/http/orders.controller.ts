@@ -16,11 +16,13 @@ import { CreateOrderUseCase } from '../../application/create-order.use-case';
 import { CreateOrderDto } from './dto/create-order.dto';
 import type { Response } from 'express';
 import { GetUser } from '../../../../common/decorators/get-user.decorator';
+import type { Actor } from '../../../common/domain/actor';
 import { UpdateOrderDto } from './dto/update-order.dto';
 import { UpdateOrderStatusUseCase } from '../../application/update-order-status.use-case';
 import { FindAllOrdersUseCase } from '../../application/find-all-orders.use-case';
 import { FindOrdersByTechnicianUseCase } from '../../application/find-orders-by-technician.use-case';
 import { GetOrderHistoryUseCase } from '../../application/get-order-history.use-case';
+import { DeliverOrderUseCase } from '../../application/deliver-order.use-case';
 import { CancelOrderUseCase } from '../../application/cancel-order.use-case';
 import { FindInventoryItemsByOrderIdUseCase } from '../../application/find-inventory-item-by-order-id.use-case';
 import { CreateOrderPartDto } from './dto/create-order-part.dto';
@@ -37,6 +39,7 @@ export class OrdersController {
     private readonly findAllOrdersUseCase: FindAllOrdersUseCase, // <--- 4. Inyectar el caso de uso
     private readonly findOrdersByTechnicianUseCase: FindOrdersByTechnicianUseCase, // <--- 4. Añadir el caso de uso
     private readonly getOrderHistoryUseCase: GetOrderHistoryUseCase, // <--- 4. Añadir el caso de uso
+    private readonly deliverOrderUseCase: DeliverOrderUseCase,
     private readonly cancelOrderUseCase: CancelOrderUseCase, // <--- 4. Añadir el caso de uso
     private readonly findInventoryItemsByOrderIdUseCase: FindInventoryItemsByOrderIdUseCase, // <--- 4. Añadir el caso de uso
     private readonly addPartToOrderUseCase: AddPartToOrderUseCase, // <--- 4. Añadir el caso de uso
@@ -72,10 +75,10 @@ export class OrdersController {
   @Patch(':id')
   async updateStatus(
     @Param('id') id: string,
-    @GetUser('userId') userId: string,
+    @GetUser() user: Actor,
     @Body() updateOrderDto: UpdateOrderDto,
   ) {
-    return this.updateOrderStatusUseCase.execute(id, userId, updateOrderDto);
+    return this.updateOrderStatusUseCase.execute(id, user, updateOrderDto);
   }
 
   @Get() // <--- 2. Definir la ruta GET /orders
@@ -97,10 +100,19 @@ export class OrdersController {
   @Patch(':id/cancel')
   async cancelOrder(
     @Param('id', ParseUUIDPipe) id: string,
-    @GetUser('userId') technicianId: string,
+    @GetUser() user: Actor,
     @Body('notes') notes: string,
   ) {
-    return await this.cancelOrderUseCase.execute(id, technicianId, notes);
+    return await this.cancelOrderUseCase.execute(id, user, notes);
+  }
+
+  @Patch(':id/deliver')
+  async deliverOrder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: Actor,
+    @Body('notes') notes: string,
+  ) {
+    return await this.deliverOrderUseCase.execute(id, user, notes);
   }
 
   @Get(':id/parts') // El :id es el orderId
@@ -126,12 +138,14 @@ export class OrdersController {
   @Post(':id/parts')
   async addOrderPart(
     @Param('id', ParseUUIDPipe) id: string,
+    @GetUser() user: Actor,
     @Body() createOrderPartDto: CreateOrderPartDto,
   ) {
     return await this.addPartToOrderUseCase.execute({
       orderId: id,
       partId: createOrderPartDto.partId,
       quantity: createOrderPartDto.quantity,
+      actor: user,
     });
   }
 }

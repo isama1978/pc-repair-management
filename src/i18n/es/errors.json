@@ -16,9 +16,13 @@
   "QUANTITY_MUST_BE_GREATER_THAN_ZERO": "La cantidad debe ser mayor a cero.",
   "INSUFFICIENT_STOCK": "Stock insuficiente para el SKU {sku}. Requerido: {requested}, Disponible: {current}",
 
-  "INVALID_STATUS_TRANSITION": "El cambio de estado solicitado no está permitido.",
+  "INVALID_STATUS_TRANSITION": "La orden no puede pasar de {from} a {to}.",
+  "CANNOT_UPDATE_CANCELLED_ORDER": "Esta orden está cancelada y no puede modificarse.",
+  "USE_CANCEL_OPERATION": "Para cancelar una orden hay que usar la operación de cancelación.",
+  "USE_DELIVER_OPERATION": "Para entregar una orden hay que usar la operación de entrega.",
+  "CANNOT_ADD_PARTS_IN_STATUS": "No se pueden agregar repuestos con la orden en estado {status}.",
+  "ORDER_NOT_ASSIGNED_TO_USER": "Solo podés modificar las órdenes que tenés asignadas.",
   "CANNOT_UPDATE_DELIVERED_ORDER": "Esta orden ya fue entregada y no puede modificarse.",
-  "ORDER_ALREADY_DELIVERED": "Esta orden ya ha sido entregada al cliente anteriormente.",
 
   "DATABASE_ERROR": "Ocurrió un error técnico al guardar los datos.",
   "INTERNAL_SERVER_ERROR": "Ocurrió un error inesperado. Contacte al soporte técnico."

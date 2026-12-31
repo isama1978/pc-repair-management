@@ -11,6 +11,7 @@ import { FindAllOrdersUseCase } from './application/find-all-orders.use-case';
 import { FindOrdersByTechnicianUseCase } from './application/find-orders-by-technician.use-case';
 import { WorkOrderHistoryOrmEntity } from './infrastructure/persistence/work-order-history.orm-entity';
 import { GetOrderHistoryUseCase } from './application/get-order-history.use-case';
+import { DeliverOrderUseCase } from './application/deliver-order.use-case';
 import { CancelOrderUseCase } from './application/cancel-order.use-case';
 import { OrderPartsRepository } from './domain/order-parts.repository';
 import { TypeOrmOrderPartsRepository } from './infrastructure/persistence/typeorm-order-parts.repository';
@@ -44,6 +45,7 @@ import { FindOrdersByStatusUseCase } from './application/find-orders-by-client-s
     FindOrdersByTechnicianUseCase,
     GetOrderHistoryUseCase,
     CancelOrderUseCase,
+    DeliverOrderUseCase,
     AddPartToOrderUseCase,
     RemovePartFromOrderUseCase,
     FindInventoryItemsByOrderIdUseCase,
