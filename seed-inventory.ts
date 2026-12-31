@@ -1,6 +1,8 @@
 // seed-inventory.ts
 
 const API_URL = 'http://localhost:3000/inventory'; // Ajusta el puerto si usas otro
+// Token de un usuario ADMIN, obtenido en POST /auth/login
+const API_TOKEN = process.env.API_TOKEN;
 
 // Generador de repuestos aleatorios pero realistas para un taller
 const generateParts = () => {
@@ -49,7 +51,7 @@ const seedDatabase = async () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          // 'Authorization': 'Bearer TU_TOKEN_AQUI' // Descomenta si tu endpoint está protegido
+          Authorization: `Bearer ${API_TOKEN}`,
         },
         body: JSON.stringify(part),
       });

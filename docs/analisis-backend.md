@@ -729,6 +729,18 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 - Si las tablas ya existen, la migración inicial solo se registra. No se puede revertir, porque borraría todo.
 - Los tests e2e ignoran el `.env` y usan siempre su propia base descartable.
 
+### Protección del inventario (adelanto de la etapa 3)
+
+| Historia | Estado | Detalle |
+|---|---|---|
+| HU-08 | 🟡 Parcial | Falta la regla D-05: que un técnico solo modifique sus propias órdenes |
+
+**Resuelto:** BUG-03.
+
+- Toda ruta exige sesión, salvo las marcadas con `@Public()`. Hoy la única pública es el login.
+- `@Roles()` limita una ruta por rol: cualquier usuario consulta el inventario, pero solo `ADMIN` lo modifica.
+- Sin sesión se responde 401; sin permiso, 403.
+
 ### Cómo ejecutarlo
 
 ```bash
