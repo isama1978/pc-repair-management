@@ -16,9 +16,13 @@
   "QUANTITY_MUST_BE_GREATER_THAN_ZERO": "The quantity must be at least 1.",
   "INSUFFICIENT_STOCK": "Insufficient stock for SKU {sku}. Requested: {requested}, Available: {current}",
 
-  "INVALID_STATUS_TRANSITION": "The requested status change is not allowed.",
+  "INVALID_STATUS_TRANSITION": "The order cannot go from {from} to {to}.",
+  "CANNOT_UPDATE_CANCELLED_ORDER": "This order is cancelled and cannot be modified.",
+  "USE_CANCEL_OPERATION": "To cancel an order, use the cancel operation.",
+  "USE_DELIVER_OPERATION": "To deliver an order, use the deliver operation.",
+  "CANNOT_ADD_PARTS_IN_STATUS": "Parts cannot be added while the order is {status}.",
+  "ORDER_NOT_ASSIGNED_TO_USER": "You can only modify orders assigned to you.",
   "CANNOT_UPDATE_DELIVERED_ORDER": "This order is already delivered and cannot be modified.",
-  "ORDER_ALREADY_DELIVERED": "This order has already been handed over to the client.",
 
   "DATABASE_ERROR": "A technical error occurred while saving the data.",
   "INTERNAL_SERVER_ERROR": "An unexpected error occurred. Please contact support."

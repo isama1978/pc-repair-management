@@ -1,3 +1,5 @@
+import { WorkOrder } from './work-order.entity';
+
 export interface OrderHistoryProps {
   id?: string;
   orderId: string;
@@ -16,6 +18,25 @@ export interface OrderHistoryProps {
 
 export class OrderHistory {
   constructor(public readonly props: OrderHistoryProps) {}
+
+  /** Registra el estado actual de la orden junto con una copia de sus datos. */
+  static fromOrder(
+    orderId: string,
+    order: WorkOrder,
+    change: { userId: string; previousStatus: string; notes: string },
+  ): OrderHistory {
+    return new OrderHistory({
+      ...change,
+      orderId,
+      newStatus: order.status,
+      serialNumber: order.serialNumber,
+      aestheticCondition: order.aestheticCondition,
+      reportedFailure: order.reportedFailure,
+      laborCost: order.laborCost,
+      totalAmount: order.totalAmount,
+      technicalDiagnosis: order.technicalDiagnosis,
+    });
+  }
 
   get orderId() {
     return this.props.orderId;

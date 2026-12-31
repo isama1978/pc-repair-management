@@ -4,19 +4,17 @@
 */
 
 import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
+import { Actor } from '../../common/domain/actor';
+import { UserRole } from '../../auth/domain/user.entity';
+import { OrderNotAssignedException } from './exceptions/order-not-assigned.exception';
+import {
+  STATUS_TRANSITIONS,
+  STATUSES_ACCEPTING_PARTS,
+  WorkOrderStatus,
+} from './work-order-status';
 import { InvalidOrderOperationException } from './exceptions/invalid-order-status-transition.exception';
 
-export enum WorkOrderStatus {
-  RECEIVED = 'RECIBIDO',
-  DIAGNOSING = 'DIAGNOSTICANDO',
-  BUDGETED = 'PRESUPUESTADO',
-  WAITING_PARTS = 'ESPERANDO_REPUESTO',
-  REPAIRING = 'REPARANDO',
-  TESTEANDO = 'TESTEANDO',
-  READY = 'LISTO',
-  DELIVERED = 'ENTREGADO',
-  CANCELLED = 'CANCELADO',
-}
+export { WorkOrderStatus };
 
 export interface WorkOrderProps {
   id?: string;
@@ -61,7 +59,7 @@ export class WorkOrder {
 
   /**
    * Actualización de datos técnicos.
-   * Bloquea la edición si la orden ya fue entregada.
+   * Bloquea la edición si la orden ya fue entregada o cancelada.
    */
   public updateTechnicalData(
     data: Partial<Omit<WorkOrderProps, 'id' | 'clientId' | 'status'>>,
@@ -70,6 +68,12 @@ export class WorkOrder {
       // Usamos la clave específica del JSON
       throw new InvalidOrderOperationException(
         'CANNOT_UPDATE_DELIVERED_ORDER',
+        this.props.status,
+      );
+    }
+    if (this.props.status === WorkOrderStatus.CANCELLED) {
+      throw new InvalidOrderOperationException(
+        'CANNOT_UPDATE_CANCELLED_ORDER',
         this.props.status,
       );
     }
@@ -92,64 +96,63 @@ export class WorkOrder {
   }
 
   /**
-   * Control maestro de transiciones de estado.
+   * Cambio de estado general. Cancelar y entregar tienen su propia operación,
+   * porque hacen algo más que cambiar el estado.
    */
   public changeStatus(newStatus: WorkOrderStatus): void {
-    const current = this.props.status;
-
-    if (current === WorkOrderStatus.DELIVERED) {
+    if (newStatus === WorkOrderStatus.CANCELLED) {
       throw new InvalidOrderOperationException(
-        'ORDER_ALREADY_DELIVERED',
-        current,
-      );
-    }
-
-    // Regla: No se puede volver a 'Recibido' si ya estaba 'Listo'
-    if (
-      current === WorkOrderStatus.READY &&
-      newStatus === WorkOrderStatus.RECEIVED
-    ) {
-      throw new InvalidOrderOperationException(
-        'INVALID_STATUS_TRANSITION',
-        current,
-      );
-    }
-
-    this.props.status = newStatus;
-  }
-
-  private ensureCanPerformAction(
-    actionKey: string, // Ahora pasamos la clave de error directamente
-    forbiddenStatuses: WorkOrderStatus[],
-  ) {
-    if (forbiddenStatuses.includes(this.status)) {
-      throw new InvalidOrderOperationException(actionKey, this.status);
-    }
-  }
-
-  // Métodos de guarda para Casos de Uso
-  canBeCancelled() {
-    this.ensureCanPerformAction('INVALID_STATUS_TRANSITION', [
-      WorkOrderStatus.READY,
-      WorkOrderStatus.DELIVERED,
-      WorkOrderStatus.CANCELLED,
-    ]);
-  }
-
-  canAddParts() {
-    this.ensureCanPerformAction('CANNOT_UPDATE_DELIVERED_ORDER', [
-      WorkOrderStatus.DELIVERED,
-      WorkOrderStatus.CANCELLED,
-    ]);
-  }
-
-  canBeDelivered() {
-    if (this.status !== WorkOrderStatus.READY) {
-      throw new InvalidOrderOperationException(
-        'INVALID_STATUS_TRANSITION',
+        'USE_CANCEL_OPERATION',
         this.status,
       );
     }
+    if (newStatus === WorkOrderStatus.DELIVERED) {
+      throw new InvalidOrderOperationException(
+        'USE_DELIVER_OPERATION',
+        this.status,
+      );
+    }
+    this.transitionTo(newStatus);
+  }
+
+  /** Cancela la orden. Solo queda por cobrar la mano de obra. */
+  public cancel(): void {
+    this.transitionTo(WorkOrderStatus.CANCELLED);
+    this.props.totalAmount = Number(this.laborCost || 0);
+  }
+
+  public deliver(): void {
+    this.transitionTo(WorkOrderStatus.DELIVERED);
+  }
+
+  public ensureCanAddParts(): void {
+    if (!STATUSES_ACCEPTING_PARTS.includes(this.status)) {
+      throw new InvalidOrderOperationException(
+        'CANNOT_ADD_PARTS_IN_STATUS',
+        this.status,
+        { status: this.status },
+      );
+    }
+  }
+
+  /** Un técnico solo modifica sus órdenes; un administrador, cualquiera. */
+  public ensureCanBeModifiedBy(actor: Actor): void {
+    const isAssigned =
+      !!this.technicianId && this.technicianId === actor.userId;
+    if (actor.role !== UserRole.ADMIN && !isAssigned) {
+      throw new OrderNotAssignedException();
+    }
+  }
+
+  private transitionTo(newStatus: WorkOrderStatus): void {
+    if (!STATUS_TRANSITIONS[this.status].includes(newStatus)) {
+      throw new InvalidOrderOperationException(
+        'INVALID_STATUS_TRANSITION',
+        this.status,
+        { from: this.status, to: newStatus },
+      );
+    }
+    this.props.status = newStatus;
   }
 
   // Getters (Mantener igual...)

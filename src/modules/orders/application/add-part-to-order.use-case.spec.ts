@@ -9,6 +9,7 @@ import {
   ORDER_PARTS_REPOSITORY,
 } from '../domain/order-parts.repository';
 import { WorkOrder, WorkOrderStatus } from '../domain/work-order.entity';
+import { UserRole } from '../../auth/domain/user.entity';
 import { InventoryItem } from 'src/modules/inventory/domain/inventory-item.entity';
 
 describe('AddPartToOrderUseCase', () => {
@@ -121,7 +122,8 @@ describe('AddPartToOrderUseCase', () => {
 
     const mockOrder = new WorkOrder({
       id: orderId,
-      status: WorkOrderStatus.RECEIVED,
+      status: WorkOrderStatus.REPAIRING,
+      technicianId: 'tecnico-1',
       clientId: 'c1',
       equipmentType: 'PC',
       brand: 'Dell',
@@ -141,7 +143,12 @@ describe('AddPartToOrderUseCase', () => {
     orderRepository.update.mockResolvedValue(undefined);
 
     // 2. EJECUCIÓN
-    await useCase.execute({ orderId, partId: sku, quantity: 1 });
+    await useCase.execute({
+      orderId,
+      partId: sku,
+      quantity: 1,
+      actor: { userId: 'tecnico-1', role: UserRole.TECH },
+    });
 
     // 3. VERIFICACIÓN
     // Si laborCost era 100 y el mock de sumTotalByOrderId devolvió 50

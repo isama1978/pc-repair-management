@@ -349,7 +349,7 @@ src/
 
 ### 7.1 Máquina de estados propuesta
 
-✅ **Aprobada.** Todavía no está implementada:
+✅ **Aprobada e implementada** en [work-order-status.ts](../src/modules/orders/domain/work-order-status.ts):
 
 | Desde | Puede pasar a |
 |---|---|
@@ -409,10 +409,10 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 | ID | Pregunta | Propuesta o decisión |
 |---|---|---|
 | D-01 | ¿Es correcta la máquina de estados de la sección 7.1? | ✅ Sí, se implementa como está |
-| D-02 | ¿Se pueden agregar repuestos en cualquier estado activo? | Solo desde `DIAGNOSTICANDO` hasta `TESTEANDO` |
+| D-02 | ¿Se pueden agregar repuestos en cualquier estado activo? | ✅ Solo desde `DIAGNOSTICANDO` hasta `TESTEANDO` |
 | D-03 | ¿Se cobra mano de obra al cancelar? | Mantener la regla actual, permitiendo ajustar el importe |
 | D-04 | ¿Qué puede hacer cada rol? | ✅ `ADMIN`: usuarios, precios y ajustes de stock. `TECH`: clientes y órdenes |
-| D-05 | ¿Un técnico ve las órdenes de otros? | Las ve todas, pero solo modifica las suyas |
+| D-05 | ¿Un técnico ve las órdenes de otros? | ✅ Las ve todas, pero solo modifica las suyas. `ADMIN` modifica cualquiera |
 | D-06 | ¿Email y dirección del cliente son obligatorios? | Opcionales; alcanza con nombre, teléfono y DNI |
 | D-07 | ¿Los repuestos se descuentan al presupuestar o al usarlos? | Al agregarlos a la orden, como ahora |
 | D-08 | ¿Estados de la API en español o inglés? | Mantener los valores actuales para no migrar datos |
@@ -734,7 +734,7 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 | Historia | Estado | Detalle |
 |---|---|---|
 | HU-07 | 🟡 Parcial | Faltan los puertos de usuarios, hash y tokens, y el límite de intentos |
-| HU-08 | 🟡 Parcial | Falta la regla D-05: que un técnico solo modifique sus propias órdenes |
+| HU-08 | ✅ Completa | Permisos por rol y por orden asignada |
 
 **Resueltos:** BUG-03 y BUG-11.
 
@@ -754,6 +754,20 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 - Los casos de uso usan el puerto `UnitOfWork` y no conocen TypeORM. Los repositorios toman la conexión de la transacción en curso, así que cada operación ocupa una sola.
 - `findByIdForUpdate` bloquea la fila hasta que termina la operación. Siempre se bloquea primero la orden y después los repuestos, para evitar bloqueos cruzados.
 - `RemovePartFromOrderUseCase` sigue sin transacción: no tiene ruta y se reescribirá en HU-29.
+
+### Máquina de estados (adelanto de la etapa 5)
+
+| Historia | Estado | Detalle |
+|---|---|---|
+| HU-21 | ✅ Completa | Solo se permiten las transiciones de la sección 7.1 |
+| HU-25 | 🟡 Parcial | Falta exigir un motivo y conservar qué repuestos se habían usado |
+| HU-26 | 🟡 Parcial | Existe `PATCH /orders/:id/deliver`; falta guardar la fecha real en la orden (hoy queda solo en el historial) |
+| HU-28 | 🟡 Parcial | Se respetan los estados permitidos; falta registrar los repuestos en el historial y validar decimales |
+
+**Resueltos:** BUG-05, BUG-07, BUG-08 y REF-08.
+
+- `CANCELADO` y `ENTREGADO` ya no se alcanzan con `PATCH /orders/:id`, sino con `/cancel` y `/deliver`.
+- Una orden sin técnico asignado solo la puede modificar un `ADMIN`.
 
 ### Cómo ejecutarlo
 
