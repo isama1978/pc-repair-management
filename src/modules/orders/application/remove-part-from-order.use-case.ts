@@ -1,46 +1,60 @@
 import { Injectable } from '@nestjs/common';
-import { WorkOrderRepository } from 'src/modules/orders/domain/work-order.repository';
-import { InventoryRepository } from 'src/modules/inventory/domain/inventory.repository';
-import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
-import { EntityNotFoundException } from 'src/modules/common/domain/exceptions/EntityNotFoundException';
+import { UnitOfWork } from '../../common/application/unit-of-work';
+import { Actor } from '../../common/domain/actor';
+import { InventoryRepository } from '../../inventory/domain/inventory.repository';
+import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
+import { OrderPartNotFoundException } from '../domain/exceptions/order-part-not-found.exception';
+import { OrderPartsRepository } from '../domain/order-parts.repository';
+import { WorkOrderRepository } from '../domain/work-order.repository';
 
 @Injectable()
 export class RemovePartFromOrderUseCase {
   constructor(
+    private readonly unitOfWork: UnitOfWork,
     private readonly orderRepo: WorkOrderRepository,
     private readonly inventoryRepo: InventoryRepository,
     private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
-  async execute(orderPartId: string) {
-    // 1. Buscamos el registro en la tabla intermedia
-    // Nota: Necesitas añadir findById a tu OrderPartsRepository
-    const orderParts = await this.orderPartsRepo.findByOrderId(orderPartId);
-    if (!orderParts)
-      throw new EntityNotFoundException('OrderPart', orderPartId);
+  async execute({
+    orderId,
+    orderPartId,
+    actor,
+  }: {
+    orderId: string;
+    orderPartId: string;
+    actor: Actor;
+  }) {
+    return this.unitOfWork.run(async () => {
+      // Primero la orden y después el repuesto, igual que al agregar. Con la
+      // orden bloqueada, nadie más puede quitar el mismo repuesto a la vez.
+      const order = await this.orderRepo.findByIdForUpdate(orderId);
+      if (!order) throw new OrderNotFoundException(orderId);
+      order.ensureCanBeModifiedBy(actor);
+      order.ensureCanChangeParts();
 
-    const { orderId, partId, quantity } = orderParts[0];
+      const orderPart = await this.orderPartsRepo.findById(orderPartId);
+      if (!orderPart || orderPart.orderId !== orderId) {
+        throw new OrderPartNotFoundException();
+      }
 
-    // 2. Devolver stock al inventario
-    const part = await this.inventoryRepo.findById(partId);
-    if (part) {
-      part.addStock(quantity); // Método que creamos en la entidad de dominio
-      await this.inventoryRepo.update(part);
-    }
+      const item = await this.inventoryRepo.findByIdForUpdate(orderPart.partId);
+      if (item) {
+        item.addStock(orderPart.quantity);
+        await this.inventoryRepo.update(item);
+      }
+      await this.orderPartsRepo.removePart(orderPartId);
 
-    // 3. Eliminar el registro de la tabla intermedia
-    await this.orderPartsRepo.removePart(orderPartId);
-
-    // 4. Recalcular el total de la orden de forma segura
-    const order = await this.orderRepo.findById(orderId);
-    if (order) {
-      const partsTotal = await this.orderPartsRepo.sumTotalByOrderId(orderId);
-      const newTotal = Number(order.laborCost || 0) + partsTotal;
-
-      order.updateTechnicalData({ totalAmount: newTotal });
+      order.recalculateTotal(
+        await this.orderPartsRepo.sumTotalByOrderId(orderId),
+      );
       await this.orderRepo.update(order);
-    }
 
-    return { message: 'Part removed and stock restored' };
+      return {
+        message: 'Part removed and stock restored',
+        newTotal: order.totalAmount,
+        currentStock: item?.stock,
+      };
+    });
   }
 }

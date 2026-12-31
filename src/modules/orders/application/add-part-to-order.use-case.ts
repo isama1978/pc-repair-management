@@ -4,7 +4,6 @@ import { WorkOrderRepository } from 'src/modules/orders/domain/work-order.reposi
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
 import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
 import { OrderPart } from 'src/modules/orders/domain/order-part.entity';
-import { InsufficientStockException } from '../../inventory/domain/exceptions/insufficient-stock.exception';
 import { Actor } from '../../common/domain/actor';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 import { PartNotFoundException } from '../domain/exceptions/part-not-found.exception';
@@ -42,15 +41,12 @@ export class AddPartToOrderUseCase {
         throw new OrderNotFoundException(orderId);
       }
       order.ensureCanBeModifiedBy(actor);
-      order.ensureCanAddParts();
+      order.ensureCanChangeParts();
       if (!part) {
         throw new PartNotFoundException(partId);
       }
-      if (part.stock < quantity) {
-        throw new InsufficientStockException(part.sku, part.stock, quantity);
-      }
 
-      // 2. Lógica de dominio: Descontar stock en memoria
+      // 2. Lógica de dominio: valida la cantidad y descuenta el stock
       part.decreaseStock(quantity);
 
       // 3. Persistencia: Registrar la parte en la orden
@@ -71,15 +67,14 @@ export class AddPartToOrderUseCase {
       // 5. Recalcular el total real de la orden
       // Usamos el método que suma todo lo que ya existe en la DB para esa orden
       const partsTotal = await this.orderPartsRepo.sumTotalByOrderId(orderId);
-      const newTotal = Number(order.laborCost || 0) + partsTotal;
+      order.recalculateTotal(partsTotal);
 
       // 6. Persistencia: Actualizar la orden con el nuevo monto
-      order.updateTechnicalData({ totalAmount: newTotal });
       await this.orderRepo.update(order);
 
       return {
         message: 'Part added successfully',
-        newTotal,
+        newTotal: order.totalAmount,
         currentStock: part.stock,
       };
     });

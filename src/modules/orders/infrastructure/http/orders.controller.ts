@@ -3,6 +3,7 @@
 */
 import {
   Controller,
+  Delete,
   Post,
   Body,
   Res,
@@ -26,6 +27,8 @@ import { DeliverOrderUseCase } from '../../application/deliver-order.use-case';
 import { CancelOrderUseCase } from '../../application/cancel-order.use-case';
 import { FindInventoryItemsByOrderIdUseCase } from '../../application/find-inventory-item-by-order-id.use-case';
 import { CreateOrderPartDto } from './dto/create-order-part.dto';
+import { RemovePartFromOrderUseCase } from '../../application/remove-part-from-order.use-case';
+import { DomainException } from '../../../common/domain/exceptions/domain-exception';
 import { AddPartToOrderUseCase } from '../../application/add-part-to-order.use-case';
 import { FindOrdersByClientDniUseCase } from '../../application/find-orders-by-client-dni.use-case';
 import { FindOrdersBySerialNumberUseCase } from '../../application/find-orders-by-client-serial-number.use-case';
@@ -43,6 +46,7 @@ export class OrdersController {
     private readonly cancelOrderUseCase: CancelOrderUseCase, // <--- 4. Añadir el caso de uso
     private readonly findInventoryItemsByOrderIdUseCase: FindInventoryItemsByOrderIdUseCase, // <--- 4. Añadir el caso de uso
     private readonly addPartToOrderUseCase: AddPartToOrderUseCase, // <--- 4. Añadir el caso de uso
+    private readonly removePartFromOrderUseCase: RemovePartFromOrderUseCase,
     private readonly findOrdersByClientDniUseCase: FindOrdersByClientDniUseCase, // <--- 4. Añadir el caso de uso
     private readonly findOrdersBySerialNumberUseCase: FindOrdersBySerialNumberUseCase, // <--- 4. Añadir el caso de uso
     private readonly findOrdersByStatusUseCase: FindOrdersByStatusUseCase, // <--- 4. Añadir el caso de uso
@@ -65,7 +69,8 @@ export class OrdersController {
         data: result,
       });
     } catch (error) {
-      // The error message here is already translated by the Use Case i18n
+      // El filtro global traduce los errores de dominio
+      if (error instanceof DomainException) throw error;
       return res.status(HttpStatus.BAD_REQUEST).json({
         message: error.message,
       });
@@ -145,6 +150,20 @@ export class OrdersController {
       orderId: id,
       partId: createOrderPartDto.partId,
       quantity: createOrderPartDto.quantity,
+      actor: user,
+    });
+  }
+
+  // orderPartId es el id que devuelve GET /orders/:id/parts, no el del repuesto
+  @Delete(':id/parts/:orderPartId')
+  async removeOrderPart(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('orderPartId', ParseUUIDPipe) orderPartId: string,
+    @GetUser() user: Actor,
+  ) {
+    return await this.removePartFromOrderUseCase.execute({
+      orderId: id,
+      orderPartId,
       actor: user,
     });
   }

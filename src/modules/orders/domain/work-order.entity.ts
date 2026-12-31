@@ -36,6 +36,18 @@ export interface WorkOrderProps {
   technicalDiagnosis?: string;
 }
 
+/** Datos para abrir una orden. El estado y el total los define el dominio. */
+export type NewWorkOrderProps = Omit<
+  WorkOrderProps,
+  'id' | 'status' | 'totalAmount'
+>;
+
+const ensureValidLaborCost = (laborCost?: number | null) => {
+  if (laborCost != null && laborCost < 0) {
+    throw new InvalidDomainValueException('LABOR_COST_CANNOT_BE_NEGATIVE');
+  }
+};
+
 export class WorkOrder {
   private props: WorkOrderProps;
 
@@ -57,12 +69,29 @@ export class WorkOrder {
     };
   }
 
+  /** Abre una orden nueva. El constructor se usa para las que ya existen. */
+  static create(props: NewWorkOrderProps): WorkOrder {
+    ensureValidLaborCost(props.laborCost);
+    const order = new WorkOrder({ ...props, laborCost: props.laborCost ?? 0 });
+    order.recalculateTotal(0);
+    return order;
+  }
+
+  /** Total = mano de obra + repuestos. Es la única forma de modificarlo. */
+  public recalculateTotal(partsTotal: number): void {
+    const total = Number(this.laborCost || 0) + partsTotal;
+    // Redondeo a centavos: 0.1 + 0.2 no da 0.3 en JavaScript.
+    this.props.totalAmount = Math.round(total * 100) / 100;
+  }
+
   /**
    * Actualización de datos técnicos.
    * Bloquea la edición si la orden ya fue entregada o cancelada.
    */
   public updateTechnicalData(
-    data: Partial<Omit<WorkOrderProps, 'id' | 'clientId' | 'status'>>,
+    data: Partial<
+      Omit<WorkOrderProps, 'id' | 'clientId' | 'status' | 'totalAmount'>
+    >,
   ): void {
     if (this.props.status === WorkOrderStatus.DELIVERED) {
       // Usamos la clave específica del JSON
@@ -77,6 +106,8 @@ export class WorkOrder {
         this.props.status,
       );
     }
+
+    ensureValidLaborCost(data.laborCost);
 
     const cleanData = Object.entries(data).reduce((acc, [key, value]) => {
       if (value !== undefined) {
@@ -118,17 +149,17 @@ export class WorkOrder {
   /** Cancela la orden. Solo queda por cobrar la mano de obra. */
   public cancel(): void {
     this.transitionTo(WorkOrderStatus.CANCELLED);
-    this.props.totalAmount = Number(this.laborCost || 0);
+    this.recalculateTotal(0);
   }
 
   public deliver(): void {
     this.transitionTo(WorkOrderStatus.DELIVERED);
   }
 
-  public ensureCanAddParts(): void {
+  public ensureCanChangeParts(): void {
     if (!STATUSES_ACCEPTING_PARTS.includes(this.status)) {
       throw new InvalidOrderOperationException(
-        'CANNOT_ADD_PARTS_IN_STATUS',
+        'CANNOT_CHANGE_PARTS_IN_STATUS',
         this.status,
         { status: this.status },
       );

@@ -48,10 +48,6 @@ export class CreateOrderDto {
   @IsOptional()
   laborCost?: number; // Costo de mano de obra inicial (presupuesto)
 
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @IsOptional()
-  totalAmount?: number; // Monto total (puede ser igual al laborCost inicialmente)
-
   @IsString()
   @IsOptional()
   notes?: string; // Nota inicial para el historial

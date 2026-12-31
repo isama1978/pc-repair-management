@@ -81,7 +81,7 @@ describe('Máquina de estados de la orden', () => {
   it('acepta repuestos solo desde el diagnóstico hasta las pruebas', () => {
     const accepting = all.filter((status) => {
       try {
-        orderIn(status).ensureCanAddParts();
+        orderIn(status).ensureCanChangeParts();
         return true;
       } catch {
         return false;

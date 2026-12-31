@@ -2,6 +2,7 @@ import {
   IsString,
   IsNotEmpty,
   IsOptional,
+  IsInt,
   IsNumber,
   MaxLength,
 } from 'class-validator';
@@ -26,15 +27,12 @@ export class UpdateInventoryItemDto extends PartialType(
   @MaxLength(255)
   category: string;
 
-  @IsNumber()
-  @IsNotEmpty()
+  @IsInt()
   stock: number;
 
-  @IsNumber()
-  @IsNotEmpty()
+  @IsNumber({ maxDecimalPlaces: 2 })
   unitPrice: number;
 
-  @IsNumber()
-  @IsNotEmpty()
+  @IsInt()
   minStockAlert: number;
 }

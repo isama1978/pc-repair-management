@@ -13,14 +13,16 @@
   "INVALID_EMAIL": "The email format is not valid.",
   "STOCK_CANNOT_BE_NEGATIVE": "Inventory stock cannot be less than zero.",
   "PRICE_CANNOT_BE_NEGATIVE": "The price cannot be a negative value.",
-  "QUANTITY_MUST_BE_GREATER_THAN_ZERO": "The quantity must be at least 1.",
+  "LABOR_COST_CANNOT_BE_NEGATIVE": "The labor cost cannot be negative.",
+  "MIN_STOCK_CANNOT_BE_NEGATIVE": "The minimum stock cannot be negative.",
+  "QUANTITY_MUST_BE_GREATER_THAN_ZERO": "The quantity must be a whole number greater than zero.",
   "INSUFFICIENT_STOCK": "Insufficient stock for SKU {sku}. Requested: {requested}, Available: {current}",
 
   "INVALID_STATUS_TRANSITION": "The order cannot go from {from} to {to}.",
   "CANNOT_UPDATE_CANCELLED_ORDER": "This order is cancelled and cannot be modified.",
   "USE_CANCEL_OPERATION": "To cancel an order, use the cancel operation.",
   "USE_DELIVER_OPERATION": "To deliver an order, use the deliver operation.",
-  "CANNOT_ADD_PARTS_IN_STATUS": "Parts cannot be added while the order is {status}.",
+  "CANNOT_CHANGE_PARTS_IN_STATUS": "Parts cannot be changed while the order is {status}.",
   "ORDER_NOT_ASSIGNED_TO_USER": "You can only modify orders assigned to you.",
   "CANNOT_UPDATE_DELIVERED_ORDER": "This order is already delivered and cannot be modified.",
 

@@ -2,6 +2,7 @@ import {
   IsString,
   IsNotEmpty,
   IsOptional,
+  IsInt,
   IsNumber,
   MaxLength,
 } from 'class-validator';
@@ -22,15 +23,14 @@ export class CreateInventoryItemDto {
   @MaxLength(100)
   category: string; // Categoría del inventario (ej. 'hardware', 'software')
 
-  @IsNumber()
-  @IsNotEmpty()
+  @IsInt()
   stock: number; // Stock actual
 
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsNotEmpty()
   unitPrice: number; // Precio unitario
 
-  @IsNumber()
+  @IsInt()
   @IsOptional()
   minStockAlert?: number; // Stock mínimo para alertar (por defecto 2)
 }
