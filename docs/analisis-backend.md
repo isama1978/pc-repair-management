@@ -719,7 +719,7 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 | Historia | Estado | Detalle |
 |---|---|---|
 | HU-01 | ✅ Completa | Migración inicial idéntica al esquema de Neon, Docker Compose, configuración validada y SSL configurable |
-| HU-32 | ✅ Completa en local | Falta verla correr en GitHub |
+| HU-32 | ✅ Completa | Los 6 checks corren en GitHub en cada pull request |
 
 **Resueltos:** BUG-06, BUG-14, BUG-15, BUG-29, BUG-30, BUG-31, BUG-33 y REF-15. De BUG-34 queda un `console.log` en el dominio de inventario. De BUG-35 quedan solo vulnerabilidades moderadas en producción, sin corrección compatible por ahora.
 
@@ -729,17 +729,19 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 - Si las tablas ya existen, la migración inicial solo se registra. No se puede revertir, porque borraría todo.
 - Los tests e2e ignoran el `.env` y usan siempre su propia base descartable.
 
-### Protección del inventario (adelanto de la etapa 3)
+### Seguridad (adelanto de la etapa 3)
 
 | Historia | Estado | Detalle |
 |---|---|---|
+| HU-07 | 🟡 Parcial | Faltan los puertos de usuarios, hash y tokens, y el límite de intentos |
 | HU-08 | 🟡 Parcial | Falta la regla D-05: que un técnico solo modifique sus propias órdenes |
 
-**Resuelto:** BUG-03.
+**Resueltos:** BUG-03 y BUG-11.
 
 - Toda ruta exige sesión, salvo las marcadas con `@Public()`. Hoy la única pública es el login.
 - `@Roles()` limita una ruta por rol: cualquier usuario consulta el inventario, pero solo `ADMIN` lo modifica.
 - Sin sesión se responde 401; sin permiso, 403.
+- Desactivar un usuario o cambiarle el rol tiene efecto inmediato, aunque su token siga vigente. A cambio, cada pedido hace una consulta más a la base.
 
 ### Cómo ejecutarlo
 
