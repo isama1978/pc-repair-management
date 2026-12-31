@@ -1,98 +1,223 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Taller de reparación de PCs · API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+[![CI](https://github.com/isama1978/pc-repair-management/actions/workflows/ci.yml/badge.svg)](https://github.com/isama1978/pc-repair-management/actions/workflows/ci.yml)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+API REST para gestionar un taller de reparación de computadoras: el ingreso del equipo, el diagnóstico, los repuestos, el cobro y la entrega. Es un proyecto de portfolio, hecho con **NestJS, TypeScript y PostgreSQL**.
 
-## Description
+## Qué resuelve
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+En un taller chico, las órdenes suelen quedar en papel o en una planilla. Entonces no se sabe en qué estado está un equipo, quién usó un repuesto ni por qué cambió un total. Esta API lo resuelve así:
 
-## Project setup
+- **Órdenes con estados definidos.** Una orden no puede saltear etapas, y cada cambio guarda quién lo hizo, cuándo y por qué.
+- **Stock confiable.** Usar un repuesto lo descuenta y cancelar la orden lo devuelve. Dos técnicos no pueden usar la misma última unidad.
+- **Importes calculados.** El total es siempre mano de obra más repuestos, con el precio del momento en que se usaron. Nadie puede escribirlo a mano.
+- **Permisos por rol.** Un técnico ve todas las órdenes, pero solo modifica las suyas. Los precios, el stock y los usuarios son del administrador.
+
+## Probarlo en dos minutos
+
+Solo hace falta Docker:
 
 ```bash
-$ npm install
+docker compose up -d --build --wait
+docker compose exec api node dist/database/seed
 ```
 
-## Compile and run the project
+Abrí **http://localhost:3000/docs**, ingresá con `POST /auth/login` y pegá el `access_token` en **Authorize**.
+
+| Cuenta | Rol | Contraseña |
+|---|---|---|
+| `admin@taller.example` | Administrador | `demo1234` |
+| `lucia@taller.example` | Técnica | `demo1234` |
+| `diego@taller.example` | Técnico | `demo1234` |
+
+El segundo comando carga 54 repuestos, 4 clientes y 9 órdenes, una en cada estado. Se puede repetir sin duplicar datos. La contraseña de la tabla vale solo para una base local.
+
+## Ciclo de una orden
+
+```mermaid
+stateDiagram-v2
+    [*] --> RECIBIDO
+    RECIBIDO --> DIAGNOSTICANDO
+    DIAGNOSTICANDO --> PRESUPUESTADO
+    PRESUPUESTADO --> REPARANDO
+    PRESUPUESTADO --> ESPERANDO_REPUESTO
+    PRESUPUESTADO --> DIAGNOSTICANDO
+    ESPERANDO_REPUESTO --> REPARANDO
+    REPARANDO --> TESTEANDO
+    REPARANDO --> ESPERANDO_REPUESTO
+    TESTEANDO --> LISTO
+    TESTEANDO --> REPARANDO
+    LISTO --> ENTREGADO
+    LISTO --> REPARANDO
+    ENTREGADO --> [*]
+```
+
+Además, se puede cancelar desde cualquier estado anterior a `LISTO`: los repuestos vuelven al stock y solo queda por cobrar la mano de obra.
+
+## Arquitectura
+
+Es una arquitectura hexagonal: las reglas del taller no dependen de NestJS, de la base ni de HTTP.
+
+```mermaid
+flowchart LR
+    cliente([Cliente HTTP]) --> http
+
+    subgraph infraIn [infrastructure]
+        http[Controladores, DTOs y guards]
+    end
+    subgraph app [application]
+        casos[Casos de uso]
+        puertosApp[/Puertos: UnitOfWork, PasswordHasher, TokenService/]
+    end
+    subgraph dom [domain]
+        entidades[Entidades y reglas]
+        puertosDom[/Puertos: repositorios/]
+    end
+    subgraph infraOut [infrastructure]
+        adaptadores[TypeORM, bcrypt y JWT]
+    end
+
+    http --> casos
+    casos --> entidades
+    casos --> puertosApp
+    casos --> puertosDom
+    adaptadores -. implementa .-> puertosApp
+    adaptadores -. implementa .-> puertosDom
+    adaptadores --> base[(PostgreSQL)]
+```
+
+```text
+src/
+├── modules/
+│   ├── auth/         sesión y usuarios
+│   ├── clients/      clientes
+│   ├── inventory/    repuestos y movimientos de stock
+│   └── orders/       órdenes, repuestos usados e historial
+│       ├── domain/          reglas, sin librerías
+│       ├── application/     un caso de uso por operación
+│       └── infrastructure/  HTTP y persistencia
+├── shared/           lo común a todos los módulos, con las mismas capas
+├── database/         migraciones y datos de demostración
+└── i18n/             mensajes en español e inglés
+```
+
+[Un test](src/architecture.spec.ts) falla si alguna importación no respeta estas capas.
+
+## Modelo de datos
+
+```mermaid
+erDiagram
+    clients ||--o{ repair_orders : "trae equipos"
+    users |o--o{ repair_orders : "tiene asignadas"
+    repair_orders ||--o{ order_parts : usa
+    inventory ||--o{ order_parts : "se usa en"
+    repair_orders ||--o{ order_history : registra
+    users |o--o{ order_history : "hace cambios"
+    inventory ||--o{ stock_movements : registra
+    repair_orders |o--o{ stock_movements : origina
+    users |o--o{ stock_movements : realiza
+
+    users {
+        uuid id PK
+        varchar email UK
+        user_role role
+        boolean is_active
+    }
+    clients {
+        uuid id PK
+        varchar dni UK
+        varchar full_name
+    }
+    inventory {
+        uuid id PK
+        varchar sku UK
+        integer stock
+        numeric unit_price
+        boolean is_active
+    }
+    repair_orders {
+        uuid id PK
+        serial folio UK
+        uuid client_id FK
+        uuid technician_id FK
+        order_status status
+        numeric labor_cost
+        numeric total_amount
+    }
+    order_parts {
+        uuid id PK
+        uuid order_id FK
+        uuid part_id FK
+        integer quantity
+        numeric price_at_snapshot
+    }
+    order_history {
+        uuid id PK
+        uuid order_id FK
+        uuid user_id FK
+        order_status new_status
+        text notes
+    }
+    stock_movements {
+        uuid id PK
+        uuid part_id FK
+        uuid order_id FK
+        varchar type
+        integer quantity
+        integer stock_after
+    }
+```
+
+El diagrama muestra las columnas principales.
+
+## Decisiones técnicas
+
+| Decisión | Por qué |
+|---|---|
+| [Bloquear filas al cambiar el stock](docs/decisiones.md#1-bloquear-filas-al-cambiar-el-stock) | Dos pedidos simultáneos no pueden vender la misma unidad |
+| [Transacciones detrás de un puerto](docs/decisiones.md#2-transacciones-detrás-de-un-puerto) | Los casos de uso son atómicos sin conocer TypeORM |
+| [Reglas en el dominio, formato en los DTOs](docs/decisiones.md#3-reglas-en-el-dominio-formato-en-los-dtos) | Las reglas valen también fuera de HTTP |
+| [Errores con código estable y mensaje traducido](docs/decisiones.md#4-errores-con-código-estable-y-mensaje-traducido) | El frontend no depende del texto |
+| [Consultar al usuario en cada pedido](docs/decisiones.md#5-consultar-al-usuario-en-cada-pedido) | Una baja tiene efecto inmediato, aunque el token siga vigente |
+| [Límite de intentos en memoria](docs/decisiones.md#6-límite-de-intentos-en-memoria) | Alcanza para una instancia y no agrega infraestructura |
+
+## Desarrollo
+
+Requiere Node 22 o superior y Docker.
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm ci
+cp .env.example .env
+docker compose up -d db      # PostgreSQL en el puerto 5434
+npm run migration:run
+npm run seed                 # opcional
+npm run start:dev
 ```
 
-## Run tests
+Las variables de entorno están explicadas en [.env.example](.env.example). La API no arranca si falta alguna obligatoria o tiene un valor inválido.
+
+### Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test                               # unitarios
+npm run test:cov                       # con cobertura: mínimo 80 % en dominio y aplicación
+docker compose up -d --wait db-test    # base descartable para los e2e
+npm run test:e2e
 ```
 
-## Deployment
+Los e2e corren contra PostgreSQL real e incluyen pedidos simultáneos sobre el mismo stock. También comprueban que las respuestas coincidan con la documentación de Swagger. En cada pull request, el CI ejecuta lint, compilación, tests, auditoría de dependencias y una prueba de la imagen de Docker.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+### Despliegue
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+1. Definir las variables de `.env.example`, con un `JWT_SECRET` propio.
+2. Aplicar las migraciones con `npm run migration:run`, o usar `DB_MIGRATIONS_RUN=true`.
+3. Compilar con `npm run build` e iniciar con `npm run start:prod`.
+4. Configurar `TRUST_PROXY` con la cantidad de proxies del hosting. Si no coincide, la API avisa en el log el valor detectado al primer inicio de sesión.
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+Para cargar los datos de demostración en una base remota hay que elegir la contraseña con `SEED_PASSWORD`.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Más documentación
 
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- [Decisiones técnicas](docs/decisiones.md)
+- [Progreso](docs/progreso.md): qué está hecho, en qué pull request y qué falta
+- [Análisis](docs/analisis-backend.md): punto de partida, reglas de negocio, historias de usuario y notas de cada cambio
