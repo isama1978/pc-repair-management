@@ -1,4 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
+import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
@@ -13,21 +14,37 @@ import {
 } from 'class-validator';
 
 // Reglas con parámetros: el contexto lleva el valor hasta el mensaje traducido.
+// También completan la documentación de la API, para no repetir los límites.
 
 export const MaxChars = (max: number) =>
-  MaxLength(max, { context: { max: String(max) } });
+  applyDecorators(
+    MaxLength(max, { context: { max: String(max) } }),
+    ApiProperty({ maxLength: max }),
+  );
 
 export const MinChars = (min: number) =>
-  MinLength(min, { context: { min: String(min) } });
+  applyDecorators(
+    MinLength(min, { context: { min: String(min) } }),
+    ApiProperty({ minLength: min }),
+  );
 
 export const AtLeast = (min: number) =>
-  Min(min, { context: { min: String(min) } });
+  applyDecorators(
+    Min(min, { context: { min: String(min) } }),
+    ApiProperty({ minimum: min }),
+  );
 
 export const AtMost = (max: number) =>
-  Max(max, { context: { max: String(max) } });
+  applyDecorators(
+    Max(max, { context: { max: String(max) } }),
+    ApiProperty({ maximum: max }),
+  );
 
 export const IsOneOf = (values: Record<string, string>) =>
-  IsEnum(values, { context: { values: Object.values(values).join(', ') } });
+  applyDecorators(
+    IsEnum(values, { context: { values: Object.values(values).join(', ') } }),
+    ApiProperty({ enum: values }),
+  );
 
 /** El campo puede faltar, pero no ser null. */
 export const NotNull = () =>
@@ -63,4 +80,5 @@ export const IsIsoDate = ({ endOfDay = false } = {}) =>
       );
     }),
     IsDate(),
+    ApiProperty({ type: String, format: 'date' }),
   );

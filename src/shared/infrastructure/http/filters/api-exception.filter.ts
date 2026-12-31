@@ -12,21 +12,11 @@ import {
   DomainException,
 } from '../../../domain/exceptions/domain.exception';
 import { isInvalidDataError } from '../../persistence/postgres-errors';
+import { ErrorResponse } from '../docs/error.response';
 import {
   InvalidField,
   ValidationException,
 } from '../validation/validation.exception';
-
-/** Formato único de todas las respuestas de error. */
-export interface ErrorResponse {
-  statusCode: number;
-  /** Código estable, igual en todos los idiomas. */
-  code: string;
-  message: string;
-  /** Un elemento por cada problema de validación; vacío en los demás errores. */
-  details: { field: string; message: string }[];
-  timestamp: string;
-}
 
 interface ErrorInfo {
   statusCode: number;

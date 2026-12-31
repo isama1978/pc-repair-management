@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Express } from 'express';
 import { I18nService } from 'nestjs-i18n';
+import { setupDocs } from './shared/infrastructure/http/docs/setup-docs';
 import { ApiExceptionFilter } from './shared/infrastructure/http/filters/api-exception.filter';
 import { checkTrustProxy } from './shared/infrastructure/http/proxy-check';
 import { ValidationException } from './shared/infrastructure/http/validation/validation.exception';
@@ -25,4 +26,6 @@ export function configureApp(app: INestApplication): void {
   );
 
   app.useGlobalFilters(new ApiExceptionFilter(app.get(I18nService)));
+
+  setupDocs(app);
 }

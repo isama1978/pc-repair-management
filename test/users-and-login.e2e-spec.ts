@@ -6,15 +6,14 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { useOwnDatabase } from './own-database';
 
 describe('Usuarios e inicio de sesión (e2e)', () => {
   // Base propia: la regla del último administrador depende de todos los usuarios,
   // y los demás archivos de tests crean los suyos al mismo tiempo.
-  const sharedDatabase = process.env.DB_DATABASE!;
-  const ownDatabase = `users_e2e_${Date.now()}`;
+  let database: Awaited<ReturnType<typeof useOwnDatabase>>;
   const password = 'secreto1';
 
-  let maintenance: DataSource;
   let app: INestApplication<App>;
   let dataSource: DataSource;
   let adminId: string;
@@ -49,16 +48,7 @@ describe('Usuarios e inicio de sesión (e2e)', () => {
     ).body;
 
   beforeAll(async () => {
-    maintenance = await new DataSource({
-      type: 'postgres',
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT),
-      username: process.env.DB_USERNAME,
-      password: process.env.DB_PASSWORD,
-      database: sharedDatabase,
-    }).initialize();
-    await maintenance.query(`CREATE DATABASE ${ownDatabase}`);
-    process.env.DB_DATABASE = ownDatabase;
+    database = await useOwnDatabase('users');
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -79,16 +69,14 @@ describe('Usuarios e inicio de sesión (e2e)', () => {
 
   afterAll(async () => {
     await app?.close();
-    process.env.DB_DATABASE = sharedDatabase;
-    await maintenance?.query(`DROP DATABASE IF EXISTS ${ownDatabase}`);
-    await maintenance?.destroy();
+    await database?.close();
   });
 
   it('usa su propia base', async () => {
     const [{ name }] = await dataSource.query(
       'SELECT current_database() AS name',
     );
-    expect(name).toBe(ownDatabase);
+    expect(name).toBe(database.name);
   });
 
   describe('gestión', () => {

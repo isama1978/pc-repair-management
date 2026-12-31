@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #14
+- **Actualizado:** 31/12/2026, con el PR #15
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -12,16 +12,16 @@ Las historias no se hacen en orden numérico: se agrupan por tema para que cada 
 
 | | ✅ | 🟡 | ⬜ | Total |
 |---|---|---|---|---|
-| **Historias del MVP (🔴)** | 24 | 1 | 2 | 27 |
-| Todas las historias | 24 | 3 | 11 | 38 |
+| **Historias del MVP (🔴)** | 25 | 1 | 1 | 27 |
+| Todas las historias | 26 | 3 | 9 | 38 |
 | Errores (BUG) | 34 | 1 | 0 | 35 |
 | Refactorizaciones (REF) | 27 | 0 | 1 | 28 |
-| Funcionalidad faltante (FAL) | 9 | 2 | 2 | 13 |
-| Sugerencias (MEJ) | 3 | 0 | 13 | 16 |
+| Funcionalidad faltante (FAL) | 10 | 1 | 2 | 13 |
+| Sugerencias (MEJ) | 5 | 0 | 11 | 16 |
 
-Criterios de aceptación cumplidos: **80 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
+Criterios de aceptación cumplidos: **85 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
 
-**Lo que falta para el MVP:** HU-31 (tests), HU-33 (Swagger) y HU-34 (README). También conviene HU-02 (datos de demostración), que no es imprescindible, pero facilita probar el proyecto.
+**Lo que falta para el MVP:** HU-31 (tests) y HU-34 (README).
 
 ## 2. Historias por etapa
 
@@ -74,13 +74,13 @@ Criterios de aceptación cumplidos: **80 de 103**. Están marcados uno por uno e
 | HU-29 · Quitar repuestos | 🔴 | ✅ | 3/3 | #9 | — |
 | HU-30 · Calcular el total automáticamente | 🔴 | ✅ | 3/3 | #9 | — |
 
-### Etapa 6. Presentación: 0 de 4
+### Etapa 6. Presentación: 2 de 4
 
 | Historia | Prioridad | Estado | Criterios | PR | Qué falta |
 |---|---|---|---|---|---|
-| HU-02 · Contar con datos de demostración | 🟡 | ⬜ | 0/4 | — | Todo. Existe `seed-inventory.ts`, pero carga valores aleatorios y necesita la API encendida |
+| HU-02 · Contar con datos de demostración | 🟡 | ✅ | 4/4 | #15 | — |
 | HU-31 · Confiar en los tests | 🔴 | 🟡 | 1/3 | #4 a #12 | Tests unitarios de casi todos los casos de uso, que hoy se prueban con e2e. La cobertura unitaria de dominio y aplicación es del 43 % de las líneas; el objetivo es 80 % |
-| HU-33 · Explorar la API | 🔴 | ⬜ | 0/1 | — | Todo |
+| HU-33 · Explorar la API | 🔴 | ✅ | 1/1 | #15 | — |
 | HU-34 · Entender el proyecto | 🔴 | ⬜ | 0/1 | — | Todo. El README sigue siendo la plantilla de NestJS |
 
 ### Etapa 7. Mejoras: 0 de 6
@@ -157,16 +157,16 @@ Criterios de aceptación cumplidos: **80 de 103**. Están marcados uno por uno e
 | FAL-09 | 🟡 | #12. Hay listado y detalle; faltan las órdenes en el detalle (HU-14) |
 | FAL-10, FAL-11 | ✅ | #12 |
 | FAL-12 | ✅ | #11 (órdenes) y #12 (clientes, inventario y movimientos) |
-| FAL-13 | 🟡 | #4. Hay migraciones; faltan los datos de ejemplo (HU-02) |
+| FAL-13 | ✅ | #4 (migraciones) y #15 (datos de demostración) |
 
 ### Sugerencias
 
 | ID | Estado | PR o detalle |
 |---|---|---|
 | MEJ-01, MEJ-05, MEJ-09 | ⬜ | HU-34 |
-| MEJ-02 | ⬜ | HU-33 |
+| MEJ-02 | ✅ | #15 |
 | MEJ-03 | ✅ | #4 |
-| MEJ-04 | ⬜ | HU-02 |
+| MEJ-04 | ✅ | #15 |
 | MEJ-06, MEJ-10 | ⬜ | HU-35 |
 | MEJ-07 | ✅ | #7 |
 | MEJ-08 | ✅ | #14 |
@@ -204,6 +204,7 @@ De las 47 reglas relevadas, 46 se cumplen. Las tablas de la sección 4 del anál
 | #12 | Clientes, catálogo y movimientos de stock | HU-11, HU-12, HU-13, HU-15, HU-16, HU-17, HU-25, HU-28 | 135 / 142 |
 | #13 | Usuarios e inicio de sesión | HU-07, HU-09 | 163 / 157 |
 | #14 | Diagnóstico, estados y arquitectura | HU-06, HU-22 | 187 / 170 |
+| #15 | Swagger y datos de demostración | HU-02, HU-33 | 189 / 180 |
 
 Los PR #1 a #3 son anteriores al análisis.
 
