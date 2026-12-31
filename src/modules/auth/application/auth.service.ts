@@ -26,6 +26,11 @@ export class AuthService {
       throw new UnauthorizedException('INVALID_CREDENTIALS');
     }
 
+    // Mismo error que una credencial inválida, para no revelar que la cuenta existe
+    if (!user.isActive) {
+      throw new UnauthorizedException('INVALID_CREDENTIALS');
+    }
+
     // Generate JWT Token
     const payload = { sub: user.id, email: user.email, role: user.role };
     return {
@@ -35,5 +40,10 @@ export class AuthService {
         role: user.role,
       },
     };
+  }
+
+  /** Usuario vigente de una sesión, o null si fue desactivado o eliminado. */
+  async findActiveUser(id: string) {
+    return this.userRepository.findOneBy({ id, isActive: true });
   }
 }

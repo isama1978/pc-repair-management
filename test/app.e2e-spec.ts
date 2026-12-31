@@ -167,6 +167,35 @@ describe('API (e2e)', () => {
     });
   });
 
+  describe('cambios sobre un usuario con sesión abierta', () => {
+    const setUser = (changes: string) =>
+      dataSource.query(`UPDATE users SET ${changes} WHERE email = $1`, [
+        emails.TECH,
+      ]);
+
+    afterEach(() => setUser(`is_active = true, role = 'TECH'`));
+
+    it('al desactivarlo pierde el acceso y no puede volver a ingresar', async () => {
+      await call('get', '/inventory', 'TECH').expect(200);
+      await setUser('is_active = false');
+
+      await call('get', '/inventory', 'TECH').expect(401);
+      const inactive = await login(emails.TECH).expect(401);
+      const unknown = await login('nadie@example.com').expect(401);
+
+      // La respuesta no debe revelar que la cuenta existe.
+      expect(inactive.body.message).toBe(unknown.body.message);
+    });
+
+    it('un cambio de rol se aplica sin volver a ingresar', async () => {
+      await call('post', '/inventory', 'TECH').send({}).expect(403);
+      await setUser(`role = 'ADMIN'`);
+
+      // Pasa el control de rol y falla recién en la validación de datos.
+      await call('post', '/inventory', 'TECH').send({}).expect(400);
+    });
+  });
+
   it('traduce los errores de dominio', async () => {
     const { body } = await call('post', '/inventory?lang=es', 'ADMIN')
       .send({
