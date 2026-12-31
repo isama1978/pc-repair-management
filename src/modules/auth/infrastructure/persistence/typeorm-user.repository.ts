@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { FindOptionsWhere, Raw } from 'typeorm';
-import { Page, PageRequest } from '../../../common/domain/page';
-import { contains } from '../../../common/infrastructure/contains';
-import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
-import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
+import { Page, PageRequest } from '../../../../shared/domain/page';
+import { contains } from '../../../../shared/infrastructure/persistence/contains';
+import { isUniqueViolation } from '../../../../shared/infrastructure/persistence/postgres-errors';
+import { TypeOrmUnitOfWork } from '../../../../shared/infrastructure/persistence/typeorm-unit-of-work';
 import { EmailAlreadyExistsException } from '../../domain/exceptions/email-already-exists.exception';
-import { User, UserRole } from '../../domain/user.entity';
+import { User } from '../../domain/user.entity';
+import { UserRole } from '../../../../shared/domain/user-role';
 import { UserFilters, UserRepository } from '../../domain/user.repository';
 import { UserOrmEntity } from './user.orm-entity';
 

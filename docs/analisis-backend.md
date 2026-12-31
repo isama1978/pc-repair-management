@@ -118,7 +118,7 @@ El **folio** (número de orden legible) existe en la tabla, pero nunca llega al 
 
 | ID | Regla | Estado | Ubicación | Observaciones |
 |---|---|---|---|---|
-| RN-01 | Se ingresa con email y contraseña comparada contra un hash bcrypt | ✅ | [auth.service.ts](../src/modules/auth/application/auth.service.ts) | |
+| RN-01 | Se ingresa con email y contraseña comparada contra un hash bcrypt | ✅ | [login.use-case.ts](../src/modules/auth/application/login.use-case.ts) | |
 | RN-02 | El error de login no revela si falló el email o la contraseña | ✅ | auth.service.ts | `INVALID_CREDENTIALS` no está traducido |
 | RN-03 | La sesión dura 8 horas, un turno de trabajo | ✅ | [auth.module.ts](../src/modules/auth/auth.module.ts) | |
 | RN-04 | La contraseña tiene al menos 6 caracteres | ⚠️ | [login.dto.ts](../src/modules/auth/infrastructure/http/dto/login.dto.ts) | Se valida al ingresar; correspondería al crear el usuario |
@@ -126,13 +126,13 @@ El **folio** (número de orden legible) existe en la tabla, pero nunca llega al 
 | RN-06 | Un usuario puede estar inactivo | ❌ | [user.orm-entity.ts](../src/modules/auth/infrastructure/persistence/user.orm-entity.ts) | El login lo ignora |
 | RN-07 | El email del usuario es único | ✅ | user.orm-entity.ts | Solo como restricción de base |
 | RN-08 | El email del usuario debe contener `@` | 💤 | user.entity.ts | La entidad `User` nunca se instancia |
-| RN-09 | La API no arranca sin `JWT_SECRET` | ✅ | [jwt.strategy.ts](../src/modules/auth/application/strategies/jwt.strategy.ts) | |
+| RN-09 | La API no arranca sin `JWT_SECRET` | ✅ | [jwt.strategy.ts](../src/modules/auth/infrastructure/security/jwt.strategy.ts) | |
 
 ### 4.2 Clientes
 
 | ID | Regla | Estado | Ubicación | Observaciones |
 |---|---|---|---|---|
-| RN-10 | Nombre, teléfono, email, dirección y DNI son obligatorios; las notas, opcionales | ⚠️ | [create-client-dto.ts](../src/modules/clients/infrastructure/http/dto/create-client-dto.ts) | Solo en el DTO; la entidad no valida nada |
+| RN-10 | Nombre, teléfono, email, dirección y DNI son obligatorios; las notas, opcionales | ⚠️ | [create-client-dto.ts](../src/modules/clients/infrastructure/http/dto/create-client.dto.ts) | Solo en el DTO; la entidad no valida nada |
 | RN-11 | El DNI identifica al cliente | ⚠️ | [typeorm-client.repository.ts](../src/modules/clients/infrastructure/persistence/typeorm-client.repository.ts) | Solo lo garantiza la base; la aplicación no lo controla |
 | RN-12 | Buscar un cliente inexistente devuelve 404 | ✅ | casos de uso `find-client-by-*` | |
 | RN-13 | Se busca por coincidencia parcial del nombre | ⚠️ | typeorm-client.repository.ts | `ana` no encuentra a `Ana Perez` |
@@ -468,10 +468,10 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 **HU-06 · Respetar la arquitectura hexagonal** · 🔴 · L
 *Como desarrollador, quiero capas bien separadas para poder cambiar y probar cada parte.*
 - [x] El dominio no importa NestJS, TypeORM ni infraestructura.
-- [ ] La aplicación no importa infraestructura ni TypeORM.
+- [x] La aplicación no importa infraestructura ni TypeORM.
 - [x] Los módulos se comunican mediante puertos exportados.
-- [ ] No queda código muerto y los nombres son consistentes.
-- [ ] Una regla automática verifica las dependencias entre capas.
+- [x] No queda código muerto y los nombres son consistentes.
+- [x] Una regla automática verifica las dependencias entre capas.
 - *Cubre:* REF-01, REF-02, REF-09, REF-16, REF-17, REF-20, REF-22 a REF-28, BUG-32, BUG-34, MEJ-08
 
 ### Épica B: Usuarios y seguridad
@@ -586,7 +586,7 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-22 · Registrar el diagnóstico** · 🔴 · S
 *Como técnico, quiero cargar el diagnóstico y los datos del equipo para documentar el trabajo.*
-- [ ] No permite modificar el estado ni el total.
+- [x] No permite modificar el estado ni el total.
 - [x] Una orden entregada o cancelada no se puede editar.
 - *Cubre:* BUG-10, RN-28, REF-21
 
@@ -822,8 +822,23 @@ Todas las rutas de `/users` son solo para `ADMIN`.
 - `POST /auth/login` devuelve en `user` los mismos datos que `GET /users/:id`; `access_token` no cambia.
 - **Intentos fallidos:** en 15 minutos se admiten 5 por cuenta y origen, y 20 por origen. Después se responde 429 con el código `TOO_MANY_LOGIN_ATTEMPTS`. Un tercero no puede bloquear la cuenta de otra persona desde otra IP.
 - Los contadores están en memoria: se reinician con la API y sirven para una sola instancia. Con más de una, hay que implementar el puerto `LoginAttempts` sobre un almacenamiento compartido, como Redis.
-- **Al desplegar, configurar `TRUST_PROXY`** con la cantidad de proxies que tenga el hosting. Con el valor por defecto (0) detrás de un proxy, todos los usuarios comparten IP, así que 20 fallos bloquean a todos. Con un valor mayor al real, la IP se puede falsificar. Render no documenta un número fijo: hay que comprobarlo en el servicio desplegado.
+- **Al desplegar, configurar `TRUST_PROXY`** con la cantidad de proxies que tenga el hosting. Con el valor por defecto (0) detrás de un proxy, todos los usuarios comparten IP, así que 20 fallos bloquean a todos. Con un valor mayor al real, la IP se puede falsificar. Render no documenta el número, pero la API lo informa: después del primer inicio de sesión, el log dice `TRUST_PROXY es 0, pero el pedido pasó por N proxies`. Ese N es el valor a configurar.
 - El primer administrador de una base vacía todavía se crea por SQL, hasta tener los datos de demostración (HU-02).
+
+### Diagnóstico y arquitectura (etapas 2 y 5)
+
+| Operación | Detalle |
+|---|---|
+| `PATCH /orders/:id` | Edita `technicalDiagnosis`, `equipmentType`, `brand`, `model`, `serialNumber`, `aestheticCondition`, `laborCost` y `deliveryDate`. Exige `notes`. Enviar `status` da 400 |
+| `PATCH /orders/:id/status` | Cambia el estado. Recibe `status` y `notes`, ambos obligatorios |
+
+- Al editar, un campo que no se envía no cambia y `null` lo borra. No se pueden borrar tipo, marca ni mano de obra.
+- La falla reportada no se edita: es lo que declaró el cliente al ingresar el equipo.
+- Pasar una orden al estado que ya tiene da 400. Antes se aceptaba sin hacer nada.
+- Lo compartido entre módulos está en `src/shared`, con las mismas capas que un módulo.
+- Las excepciones del dominio indican un tipo de error (`NOT_FOUND`, `CONFLICT`) y el filtro HTTP lo traduce a un código de respuesta.
+- [architecture.spec.ts](../src/architecture.spec.ts) falla si una importación no respeta las capas. Corre con los tests unitarios.
+- TypeScript usa el modo `strict`, salvo la inicialización de propiedades, que en DTOs y entidades hacen las librerías.
 
 ### Cómo ejecutarlo
 

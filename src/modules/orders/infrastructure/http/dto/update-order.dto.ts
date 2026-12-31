@@ -1,40 +1,61 @@
 import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import {
   IsIsoDate,
-  IsOneOf,
   MaxChars,
   MinChars,
-} from '../../../../../common/validation/decorators';
-import { WorkOrderStatus } from '../../../domain/work-order.entity';
+  NotNull,
+  Trim,
+} from '../../../../../shared/infrastructure/http/validation/decorators';
 
+/**
+ * Solo se envían los campos que cambian; null borra los que son opcionales.
+ * El estado y el total no se editan: tienen sus propias reglas.
+ */
 export class UpdateOrderDto {
-  @IsOneOf(WorkOrderStatus)
-  @IsOptional()
-  status?: WorkOrderStatus;
-
+  @Trim()
   @IsString()
   @IsNotEmpty()
   @MinChars(5)
   notes: string;
 
-  @IsIsoDate()
-  @IsOptional()
-  deliveryDate?: Date; // Fecha de entrega prevista
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxChars(50)
+  @NotNull()
+  equipmentType?: string;
 
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @IsOptional()
-  laborCost?: number;
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxChars(50)
+  @NotNull()
+  brand?: string;
 
   @IsString()
   @IsOptional()
-  technicalDiagnosis?: string;
+  @MaxChars(50)
+  model?: string | null;
 
   @IsString()
   @IsOptional()
   @MaxChars(100)
-  serialNumber?: string;
+  serialNumber?: string | null;
 
   @IsString()
   @IsOptional()
-  aestheticCondition?: string;
+  aestheticCondition?: string | null;
+
+  @IsString()
+  @IsOptional()
+  technicalDiagnosis?: string | null;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @NotNull()
+  laborCost?: number;
+
+  /** Fecha de entrega prevista. */
+  @IsIsoDate()
+  @IsOptional()
+  deliveryDate?: Date | null;
 }

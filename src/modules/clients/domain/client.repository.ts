@@ -1,4 +1,4 @@
-import { Page, PageRequest } from '../../common/domain/page';
+import { Page, PageRequest } from '../../../shared/domain/page';
 import { Client } from './client.entity';
 
 export interface ClientFilters {

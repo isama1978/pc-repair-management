@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'async_hooks';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { UnitOfWork } from '../application/unit-of-work';
+import { UnitOfWork } from '../../application/unit-of-work';
 
 @Injectable()
 export class TypeOrmUnitOfWork extends UnitOfWork {

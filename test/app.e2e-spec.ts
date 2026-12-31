@@ -4,8 +4,8 @@ import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configureApp } from './../src/app.setup';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 
 type Method = 'get' | 'post' | 'patch';
 
@@ -120,6 +120,7 @@ describe('API (e2e)', () => {
       ['post', '/clients'],
       ['post', '/orders'],
       ['patch', `/orders/${id}`],
+      ['patch', `/orders/${id}/status`],
     ] as [Method, string][])(
       'sin sesión, %s %s da 401',
       async (method, url) => {

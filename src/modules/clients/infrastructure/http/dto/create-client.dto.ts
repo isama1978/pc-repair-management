@@ -1,5 +1,8 @@
 import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { MaxChars, Trim } from '../../../../../common/validation/decorators';
+import {
+  MaxChars,
+  Trim,
+} from '../../../../../shared/infrastructure/http/validation/decorators';
 
 export class CreateClientDto {
   @Trim()

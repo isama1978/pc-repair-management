@@ -4,8 +4,8 @@ import * as bcrypt from 'bcrypt';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configureApp } from './../src/app.setup';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 
 describe('Usuarios e inicio de sesión (e2e)', () => {
   // Base propia: la regla del último administrador depende de todos los usuarios,

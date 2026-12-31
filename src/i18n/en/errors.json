@@ -22,6 +22,7 @@
   "CLIENT_ID_REQUIRED": "The client ID is mandatory to create an order.",
   "EQUIPMENT_BRAND_REQUIRED": "The equipment brand is mandatory.",
   "EQUIPMENT_TYPE_REQUIRED": "The equipment type (Laptop, PC, etc.) is required.",
+  "REPORTED_FAILURE_REQUIRED": "The reported failure is required.",
   "ORDER_ID_REQUIRED_FOR_UPDATE": "An Order ID is required to perform an update.",
   "CANNOT_UPDATE_ITEM_WITHOUT_ID": "Cannot update an item that doesn't have a valid ID.",
 

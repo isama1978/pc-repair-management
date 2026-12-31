@@ -1,5 +1,6 @@
-import { Page, PageRequest } from '../../common/domain/page';
-import { User, UserRole } from './user.entity';
+import { Page, PageRequest } from '../../../shared/domain/page';
+import { User } from './user.entity';
+import { UserRole } from '../../../shared/domain/user-role';
 
 export interface UserFilters {
   /** Parte del nombre o del email. */

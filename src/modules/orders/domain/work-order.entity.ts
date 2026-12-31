@@ -3,16 +3,16 @@
    Aligned with DomainExceptions and i18n keys.
 */
 
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
-import { Actor } from '../../common/domain/actor';
-import { UserRole } from '../../auth/domain/user.entity';
+import { InvalidDomainValueException } from '../../../shared/domain/exceptions/invalid-domain-value.exception';
+import { Actor } from '../../../shared/domain/actor';
+import { UserRole } from '../../../shared/domain/user-role';
 import { OrderNotAssignedException } from './exceptions/order-not-assigned.exception';
 import {
   STATUS_TRANSITIONS,
   STATUSES_ACCEPTING_PARTS,
   WorkOrderStatus,
 } from './work-order-status';
-import { InvalidOrderOperationException } from './exceptions/invalid-order-status-transition.exception';
+import { InvalidOrderOperationException } from './exceptions/invalid-order-operation.exception';
 
 export { WorkOrderStatus };
 
@@ -24,10 +24,10 @@ export interface WorkOrderProps {
   clientName?: string;
   equipmentType: string;
   brand: string;
-  model: string;
+  model?: string | null;
   reportedFailure: string;
-  serialNumber?: string;
-  aestheticCondition?: string;
+  serialNumber?: string | null;
+  aestheticCondition?: string | null;
   status?: WorkOrderStatus;
   laborCost?: number;
   totalAmount?: number;
@@ -36,11 +36,11 @@ export interface WorkOrderProps {
   createdAt?: Date;
   updatedAt?: Date;
   /** Fecha de entrega prevista. */
-  deliveryDate?: Date;
+  deliveryDate?: Date | null;
   /** Fecha en que el cliente retiró el equipo. */
   deliveredAt?: Date;
   cancellationReason?: string;
-  technicalDiagnosis?: string;
+  technicalDiagnosis?: string | null;
 }
 
 /** Datos que define el dominio o la base, nunca quien llama. */
@@ -55,6 +55,30 @@ type ManagedProps =
 /** Datos para abrir una orden. El estado y el total los define el dominio. */
 export type NewWorkOrderProps = Omit<WorkOrderProps, ManagedProps>;
 
+/** Datos editables. Un campo ausente no cambia; null borra los opcionales. */
+export type OrderDetails = Partial<
+  Pick<
+    WorkOrderProps,
+    | 'equipmentType'
+    | 'brand'
+    | 'model'
+    | 'serialNumber'
+    | 'aestheticCondition'
+    | 'technicalDiagnosis'
+    | 'laborCost'
+    | 'deliveryDate'
+  >
+>;
+
+const ensureValidEquipment = (brand: string, equipmentType: string) => {
+  if (!brand?.trim()) {
+    throw new InvalidDomainValueException('EQUIPMENT_BRAND_REQUIRED');
+  }
+  if (!equipmentType?.trim()) {
+    throw new InvalidDomainValueException('EQUIPMENT_TYPE_REQUIRED');
+  }
+};
+
 const ensureValidLaborCost = (laborCost?: number | null) => {
   if (laborCost != null && laborCost < 0) {
     throw new InvalidDomainValueException('LABOR_COST_CANNOT_BE_NEGATIVE');
@@ -65,16 +89,10 @@ export class WorkOrder {
   private props: WorkOrderProps;
 
   constructor(props: WorkOrderProps) {
-    // 🛡️ Validaciones de inicialización usando llaves de i18n
     if (!props.clientId) {
       throw new InvalidDomainValueException('CLIENT_ID_REQUIRED');
     }
-    if (!props.brand || props.brand.trim() === '') {
-      throw new InvalidDomainValueException('EQUIPMENT_BRAND_REQUIRED');
-    }
-    if (!props.equipmentType || props.equipmentType.trim() === '') {
-      throw new InvalidDomainValueException('EQUIPMENT_TYPE_REQUIRED');
-    }
+    ensureValidEquipment(props.brand, props.equipmentType);
 
     this.props = {
       ...props,
@@ -84,6 +102,9 @@ export class WorkOrder {
 
   /** Abre una orden nueva. El constructor se usa para las que ya existen. */
   static create(props: NewWorkOrderProps): WorkOrder {
+    if (!props.reportedFailure?.trim()) {
+      throw new InvalidDomainValueException('REPORTED_FAILURE_REQUIRED');
+    }
     ensureValidLaborCost(props.laborCost);
     const order = new WorkOrder({ ...props, laborCost: props.laborCost ?? 0 });
     order.recalculateTotal(0);
@@ -97,44 +118,22 @@ export class WorkOrder {
     this.props.totalAmount = Math.round(total * 100) / 100;
   }
 
-  /**
-   * Actualización de datos técnicos.
-   * Bloquea la edición si la orden ya fue entregada o cancelada.
-   */
-  public updateTechnicalData(
-    data: Partial<Omit<WorkOrderProps, ManagedProps | 'clientId'>>,
-  ): void {
-    if (this.props.status === WorkOrderStatus.DELIVERED) {
-      // Usamos la clave específica del JSON
-      throw new InvalidOrderOperationException(
-        'CANNOT_UPDATE_DELIVERED_ORDER',
-        this.props.status,
-      );
+  /** Edita el diagnóstico y los datos del equipo, salvo en una orden cerrada. */
+  public updateDetails(details: OrderDetails): void {
+    if (this.status === WorkOrderStatus.DELIVERED) {
+      throw new InvalidOrderOperationException('CANNOT_UPDATE_DELIVERED_ORDER');
     }
-    if (this.props.status === WorkOrderStatus.CANCELLED) {
-      throw new InvalidOrderOperationException(
-        'CANNOT_UPDATE_CANCELLED_ORDER',
-        this.props.status,
-      );
+    if (this.status === WorkOrderStatus.CANCELLED) {
+      throw new InvalidOrderOperationException('CANNOT_UPDATE_CANCELLED_ORDER');
     }
 
-    ensureValidLaborCost(data.laborCost);
-
-    const cleanData = Object.entries(data).reduce((acc, [key, value]) => {
-      if (value !== undefined) {
-        if (key === 'deliveryDate' && typeof value === 'string') {
-          acc[key] = new Date(value);
-        } else {
-          acc[key] = value;
-        }
-      }
-      return acc;
-    }, {} as any);
-
-    this.props = {
-      ...this.props,
-      ...cleanData,
-    };
+    const changes = Object.fromEntries(
+      Object.entries(details).filter(([, value]) => value !== undefined),
+    ) as OrderDetails;
+    const updated = { ...this.props, ...changes };
+    ensureValidEquipment(updated.brand, updated.equipmentType);
+    ensureValidLaborCost(updated.laborCost);
+    this.props = updated;
   }
 
   /**
@@ -143,16 +142,10 @@ export class WorkOrder {
    */
   public changeStatus(newStatus: WorkOrderStatus): void {
     if (newStatus === WorkOrderStatus.CANCELLED) {
-      throw new InvalidOrderOperationException(
-        'USE_CANCEL_OPERATION',
-        this.status,
-      );
+      throw new InvalidOrderOperationException('USE_CANCEL_OPERATION');
     }
     if (newStatus === WorkOrderStatus.DELIVERED) {
-      throw new InvalidOrderOperationException(
-        'USE_DELIVER_OPERATION',
-        this.status,
-      );
+      throw new InvalidOrderOperationException('USE_DELIVER_OPERATION');
     }
     this.transitionTo(newStatus);
   }
@@ -176,7 +169,6 @@ export class WorkOrder {
     if (!STATUSES_ACCEPTING_PARTS.includes(this.status)) {
       throw new InvalidOrderOperationException(
         'CANNOT_CHANGE_PARTS_IN_STATUS',
-        this.status,
         { status: this.status },
       );
     }
@@ -193,16 +185,14 @@ export class WorkOrder {
 
   private transitionTo(newStatus: WorkOrderStatus): void {
     if (!STATUS_TRANSITIONS[this.status].includes(newStatus)) {
-      throw new InvalidOrderOperationException(
-        'INVALID_STATUS_TRANSITION',
-        this.status,
-        { from: this.status, to: newStatus },
-      );
+      throw new InvalidOrderOperationException('INVALID_STATUS_TRANSITION', {
+        from: this.status,
+        to: newStatus,
+      });
     }
     this.props.status = newStatus;
   }
 
-  // Getters (Mantener igual...)
   get id() {
     return this.props.id;
   }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UnitOfWork } from '../../common/application/unit-of-work';
+import { UnitOfWork } from '../../../shared/application/unit-of-work';
 import { NewWorkOrderProps, WorkOrder } from '../domain/work-order.entity';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { WorkOrderRepository } from '../domain/work-order.repository';

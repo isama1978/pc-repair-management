@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { FindOptionsWhere, Raw } from 'typeorm';
-import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
-import { Page, PageRequest } from '../../../common/domain/page';
-import { contains } from '../../../common/infrastructure/contains';
-import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
-import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
+import { InvalidDomainValueException } from '../../../../shared/domain/exceptions/invalid-domain-value.exception';
+import { Page, PageRequest } from '../../../../shared/domain/page';
+import { contains } from '../../../../shared/infrastructure/persistence/contains';
+import { isUniqueViolation } from '../../../../shared/infrastructure/persistence/postgres-errors';
+import { TypeOrmUnitOfWork } from '../../../../shared/infrastructure/persistence/typeorm-unit-of-work';
 import { SkuAlreadyExistsException } from '../../domain/exceptions/sku-already-exists.exception';
 import { InventoryItem } from '../../domain/inventory-item.entity';
 import {

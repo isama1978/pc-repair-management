@@ -7,12 +7,12 @@ export interface OrderHistoryProps {
   previousStatus?: string;
   newStatus: string;
   notes: string;
-  serialNumber?: string;
-  aestheticCondition?: string;
+  serialNumber?: string | null;
+  aestheticCondition?: string | null;
   reportedFailure?: string;
   laborCost?: number;
   totalAmount?: number;
-  technicalDiagnosis?: string;
+  technicalDiagnosis?: string | null;
   createdAt?: Date;
 }
 

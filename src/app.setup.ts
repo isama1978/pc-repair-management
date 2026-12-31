@@ -2,15 +2,18 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Express } from 'express';
 import { I18nService } from 'nestjs-i18n';
-import { ApiExceptionFilter } from './common/filters/api-exception.filter';
-import { ValidationException } from './common/validation/validation.exception';
+import { ApiExceptionFilter } from './shared/infrastructure/http/filters/api-exception.filter';
+import { checkTrustProxy } from './shared/infrastructure/http/proxy-check';
+import { ValidationException } from './shared/infrastructure/http/validation/validation.exception';
 
 // Configuración HTTP compartida por main.ts y los tests e2e.
 export function configureApp(app: INestApplication): void {
   app.enableCors();
 
   const server = app.getHttpAdapter().getInstance() as Express;
-  server.set('trust proxy', app.get(ConfigService).get('TRUST_PROXY'));
+  const trustProxy = app.get(ConfigService).getOrThrow<number>('TRUST_PROXY');
+  server.set('trust proxy', trustProxy);
+  app.use('/auth/login', checkTrustProxy(trustProxy));
 
   app.useGlobalPipes(
     new ValidationPipe({

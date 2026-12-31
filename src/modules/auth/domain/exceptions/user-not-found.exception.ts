@@ -1,7 +1,7 @@
-import { DomainException } from '../../../common/domain/exceptions/domain-exception';
+import { DomainException } from '../../../../shared/domain/exceptions/domain.exception';
 
 export class UserNotFoundException extends DomainException {
   constructor() {
-    super('USER_NOT_FOUND', 404);
+    super('USER_NOT_FOUND', 'NOT_FOUND');
   }
 }

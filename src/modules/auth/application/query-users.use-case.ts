@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PageRequest } from '../../common/domain/page';
+import { PageRequest } from '../../../shared/domain/page';
 import { UserNotFoundException } from '../domain/exceptions/user-not-found.exception';
 import { User } from '../domain/user.entity';
 import { UserFilters, UserRepository } from '../domain/user.repository';

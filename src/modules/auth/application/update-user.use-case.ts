@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UnitOfWork } from '../../common/application/unit-of-work';
+import { UnitOfWork } from '../../../shared/application/unit-of-work';
 import { EmailAlreadyExistsException } from '../domain/exceptions/email-already-exists.exception';
 import { LastAdminException } from '../domain/exceptions/last-admin.exception';
 import { UserNotFoundException } from '../domain/exceptions/user-not-found.exception';

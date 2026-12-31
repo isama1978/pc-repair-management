@@ -1,6 +1,6 @@
 // src/modules/orders/domain/order-part.entity.ts
 
-import { ensureValidQuantity } from '../../common/domain/quantity';
+import { ensureValidQuantity } from '../../../shared/domain/quantity';
 
 export interface OrderPartProps {
   id?: string;

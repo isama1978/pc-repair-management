@@ -4,8 +4,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configureApp } from './../src/app.setup';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 
 describe('Importes y repuestos (e2e)', () => {
   let app: INestApplication<App>;
@@ -47,7 +47,7 @@ describe('Importes y repuestos (e2e)', () => {
   const createOrder = async () => {
     const { body } = await send('post', '/orders', orderData()).expect(201);
     const id = body.id as string;
-    await send('patch', `/orders/${id}`, {
+    await send('patch', `/orders/${id}/status`, {
       status: 'DIAGNOSTICANDO',
       notes: 'prueba',
     }).expect(200);

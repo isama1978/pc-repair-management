@@ -8,8 +8,8 @@ import {
 import {
   IsIsoDate,
   IsOneOf,
-} from '../../../../../common/validation/decorators';
-import { PageQueryDto } from '../../../../../common/validation/page-query.dto';
+} from '../../../../../shared/infrastructure/http/validation/decorators';
+import { PageQueryDto } from '../../../../../shared/infrastructure/http/validation/page-query.dto';
 import { WorkOrderStatus } from '../../../domain/work-order-status';
 
 /** Valor de technicianId que representa a quien hace el pedido. */

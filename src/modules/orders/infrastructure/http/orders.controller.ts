@@ -13,11 +13,13 @@ import {
 } from '@nestjs/common';
 import { CreateOrderUseCase } from '../../application/create-order.use-case';
 import { CreateOrderDto } from './dto/create-order.dto';
-import { ParseIdPipe } from '../../../../common/validation/pipes';
-import { GetUser } from '../../../../common/decorators/get-user.decorator';
-import type { Actor } from '../../../common/domain/actor';
+import { ParseIdPipe } from '../../../../shared/infrastructure/http/validation/pipes';
+import { GetUser } from '../../../../shared/infrastructure/http/decorators/get-user.decorator';
+import type { Actor } from '../../../../shared/domain/actor';
 import { UpdateOrderDto } from './dto/update-order.dto';
-import { UpdateOrderStatusUseCase } from '../../application/update-order-status.use-case';
+import { ChangeOrderStatusUseCase } from '../../application/change-order-status.use-case';
+import { EditOrderUseCase } from '../../application/edit-order.use-case';
+import { ChangeStatusDto } from './dto/change-status.dto';
 import { SearchOrdersUseCase } from '../../application/search-orders.use-case';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { DeliverOrderDto } from './dto/deliver-order.dto';
@@ -25,7 +27,7 @@ import { CURRENT_USER, SearchOrdersDto } from './dto/search-orders.dto';
 import { GetOrderHistoryUseCase } from '../../application/get-order-history.use-case';
 import { DeliverOrderUseCase } from '../../application/deliver-order.use-case';
 import { CancelOrderUseCase } from '../../application/cancel-order.use-case';
-import { FindInventoryItemsByOrderIdUseCase } from '../../application/find-inventory-item-by-order-id.use-case';
+import { GetOrderPartsUseCase } from '../../application/get-order-parts.use-case';
 import { GetOrderUseCase } from '../../application/get-order.use-case';
 import {
   toOrderDetailResponse,
@@ -42,12 +44,13 @@ export class OrdersController {
   constructor(
     private readonly getOrderUseCase: GetOrderUseCase,
     private readonly createOrderUseCase: CreateOrderUseCase,
-    private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
+    private readonly editOrderUseCase: EditOrderUseCase,
+    private readonly changeOrderStatusUseCase: ChangeOrderStatusUseCase,
     private readonly searchOrdersUseCase: SearchOrdersUseCase,
     private readonly getOrderHistoryUseCase: GetOrderHistoryUseCase,
     private readonly deliverOrderUseCase: DeliverOrderUseCase,
     private readonly cancelOrderUseCase: CancelOrderUseCase,
-    private readonly findInventoryItemsByOrderIdUseCase: FindInventoryItemsByOrderIdUseCase,
+    private readonly getOrderPartsUseCase: GetOrderPartsUseCase,
     private readonly addPartToOrderUseCase: AddPartToOrderUseCase,
     private readonly removePartFromOrderUseCase: RemovePartFromOrderUseCase,
   ) {}
@@ -65,12 +68,22 @@ export class OrdersController {
   }
 
   @Patch(':id')
-  async updateStatus(
+  async edit(
     @Param('id', ParseIdPipe) id: string,
     @GetUser() user: Actor,
-    @Body() updateOrderDto: UpdateOrderDto,
+    @Body() { notes, ...details }: UpdateOrderDto,
   ) {
-    await this.updateOrderStatusUseCase.execute(id, user, updateOrderDto);
+    await this.editOrderUseCase.execute(id, user, details, notes);
+    return this.getDetail(id);
+  }
+
+  @Patch(':id/status')
+  async changeStatus(
+    @Param('id', ParseIdPipe) id: string,
+    @GetUser() user: Actor,
+    @Body() { status, notes }: ChangeStatusDto,
+  ) {
+    await this.changeOrderStatusUseCase.execute(id, user, status, notes);
     return this.getDetail(id);
   }
 
@@ -128,7 +141,7 @@ export class OrdersController {
 
   @Get(':id/parts') // El :id es el orderId
   async getOrderParts(@Param('id', ParseIdPipe) id: string) {
-    const parts = await this.findInventoryItemsByOrderIdUseCase.execute(id);
+    const parts = await this.getOrderPartsUseCase.execute(id);
     return parts.map(toOrderPartResponse);
   }
 

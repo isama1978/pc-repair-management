@@ -14,7 +14,7 @@ describe('Cierre de una orden', () => {
   it('al entregarla guarda la fecha real sin tocar la prevista', () => {
     const expected = new Date('2030-01-01');
     const order = orderIn(WorkOrderStatus.READY);
-    order.updateTechnicalData({ deliveryDate: expected });
+    order.updateDetails({ deliveryDate: expected });
 
     const before = Date.now();
     order.deliver();

@@ -7,7 +7,7 @@ import {
   JoinColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { numericTransformer } from '../../../common/infrastructure/numeric.transformer';
+import { numericTransformer } from '../../../../shared/infrastructure/persistence/numeric.transformer';
 import { UserOrmEntity } from '../../../auth/infrastructure/persistence/user.orm-entity';
 import { ClientOrmEntity } from '../../../clients/infrastructure/persistence/client.orm-entity';
 
@@ -39,20 +39,20 @@ export class WorkOrderOrmEntity {
   @Column()
   brand: string;
 
-  @Column({ nullable: true })
-  model: string;
+  @Column({ type: 'varchar', nullable: true })
+  model: string | null;
 
-  @Column({ name: 'serial_number', nullable: true }) // Nueva columna
-  serialNumber: string;
+  @Column({ name: 'serial_number', type: 'varchar', nullable: true })
+  serialNumber: string | null;
 
-  @Column({ name: 'aesthetic_condition', type: 'text', nullable: true }) // Nueva columna
-  aestheticCondition: string;
+  @Column({ name: 'aesthetic_condition', type: 'text', nullable: true })
+  aestheticCondition: string | null;
 
   @Column({ name: 'reported_failure', type: 'text' })
   reportedFailure: string;
 
-  @Column({ name: 'technical_diagnosis', type: 'text', nullable: true }) // Nueva columna
-  technicalDiagnosis: string;
+  @Column({ name: 'technical_diagnosis', type: 'text', nullable: true })
+  technicalDiagnosis: string | null;
 
   @Column({ type: 'varchar', default: 'RECIBIDO' })
   status: string;
@@ -88,8 +88,8 @@ export class WorkOrderOrmEntity {
   })
   updatedAt: Date;
 
-  @Column({ name: 'delivery_date', type: 'timestamptz', nullable: true }) // Nueva columna
-  deliveryDate: Date;
+  @Column({ name: 'delivery_date', type: 'timestamptz', nullable: true })
+  deliveryDate: Date | null;
 
   @Column({ name: 'delivered_at', type: 'timestamptz', nullable: true })
   deliveredAt: Date | null;

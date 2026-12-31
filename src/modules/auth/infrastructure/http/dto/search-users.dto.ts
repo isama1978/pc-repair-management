@@ -3,9 +3,9 @@ import {
   IsBooleanText,
   IsOneOf,
   Trim,
-} from '../../../../../common/validation/decorators';
-import { PageQueryDto } from '../../../../../common/validation/page-query.dto';
-import { UserRole } from '../../../domain/user.entity';
+} from '../../../../../shared/infrastructure/http/validation/decorators';
+import { PageQueryDto } from '../../../../../shared/infrastructure/http/validation/page-query.dto';
+import { UserRole } from '../../../../../shared/domain/user-role';
 
 export class SearchUsersDto extends PageQueryDto {
   /** Parte del nombre o del email. */

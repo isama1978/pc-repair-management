@@ -4,8 +4,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { AppModule } from './../src/app.module';
-import { configureApp } from './../src/app.setup';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
 
 describe('Clientes e inventario (e2e)', () => {
   let app: INestApplication<App>;
@@ -65,7 +65,7 @@ describe('Clientes e inventario (e2e)', () => {
       brand: 'Dell',
       reportedFailure: 'No enciende',
     }).expect(201);
-    await send('patch', `/orders/${body.id}`, {
+    await send('patch', `/orders/${body.id}/status`, {
       status: 'DIAGNOSTICANDO',
       notes: 'prueba',
     }).expect(200);

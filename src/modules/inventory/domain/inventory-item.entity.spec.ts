@@ -1,7 +1,6 @@
 import { InventoryItem } from './inventory-item.entity';
 import { StockMovementType } from './stock-movement';
-//import { InvalidDomainValueException } from 'src/modules/common/domain/exceptions/InvalidDomainValueException';
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
+import { InvalidDomainValueException } from '../../../shared/domain/exceptions/invalid-domain-value.exception';
 
 const entry = {
   type: StockMovementType.ENTRY,

@@ -4,9 +4,9 @@ import {
   MaxChars,
   MinChars,
   Trim,
-} from '../../../../../common/validation/decorators';
+} from '../../../../../shared/infrastructure/http/validation/decorators';
 import { MIN_PASSWORD_LENGTH } from '../../../domain/password';
-import { UserRole } from '../../../domain/user.entity';
+import { UserRole } from '../../../../../shared/domain/user-role';
 
 export class CreateUserDto {
   @Trim()

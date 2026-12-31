@@ -1,9 +1,5 @@
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
-
-export enum UserRole {
-  ADMIN = 'ADMIN',
-  TECH = 'TECH',
-}
+import { UserRole } from '../../../shared/domain/user-role';
+import { InvalidDomainValueException } from '../../../shared/domain/exceptions/invalid-domain-value.exception';
 
 export interface UserData {
   email: string;

@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { WorkOrderRepository } from 'src/modules/orders/domain/work-order.repository';
+import { WorkOrderRepository } from '../domain/work-order.repository';
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
-import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
-import { UnitOfWork } from '../../common/application/unit-of-work';
-import { Actor } from '../../common/domain/actor';
+import { OrderPartsRepository } from '../domain/order-parts.repository';
+import { UnitOfWork } from '../../../shared/application/unit-of-work';
+import { Actor } from '../../../shared/domain/actor';
 import { StockMovementType } from '../../inventory/domain/stock-movement';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';

@@ -1,4 +1,4 @@
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
+import { InvalidDomainValueException } from '../../../shared/domain/exceptions/invalid-domain-value.exception';
 
 export interface ClientData {
   fullname: string;

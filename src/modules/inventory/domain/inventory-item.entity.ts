@@ -1,5 +1,5 @@
-import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
-import { ensureValidQuantity } from '../../common/domain/quantity';
+import { InvalidDomainValueException } from '../../../shared/domain/exceptions/invalid-domain-value.exception';
+import { ensureValidQuantity } from '../../../shared/domain/quantity';
 import { InsufficientStockException } from './exceptions/insufficient-stock.exception';
 import { ItemInactiveException } from './exceptions/item-inactive.exception';
 import {

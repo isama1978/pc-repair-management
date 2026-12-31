@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #13
+- **Actualizado:** 31/12/2026, con el PR #14
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -12,16 +12,16 @@ Las historias no se hacen en orden numérico: se agrupan por tema para que cada 
 
 | | ✅ | 🟡 | ⬜ | Total |
 |---|---|---|---|---|
-| **Historias del MVP (🔴)** | 22 | 3 | 2 | 27 |
-| Todas las historias | 22 | 5 | 11 | 38 |
+| **Historias del MVP (🔴)** | 24 | 1 | 2 | 27 |
+| Todas las historias | 24 | 3 | 11 | 38 |
 | Errores (BUG) | 34 | 1 | 0 | 35 |
-| Refactorizaciones (REF) | 17 | 6 | 5 | 28 |
+| Refactorizaciones (REF) | 27 | 0 | 1 | 28 |
 | Funcionalidad faltante (FAL) | 9 | 2 | 2 | 13 |
-| Sugerencias (MEJ) | 2 | 0 | 14 | 16 |
+| Sugerencias (MEJ) | 3 | 0 | 13 | 16 |
 
-Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
+Criterios de aceptación cumplidos: **80 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
 
-**Lo que falta para el MVP:** HU-06 (arquitectura), HU-22 (diagnóstico), HU-31 (tests), HU-33 (Swagger) y HU-34 (README). También conviene HU-02 (datos de demostración), que no es imprescindible, pero facilita probar el proyecto.
+**Lo que falta para el MVP:** HU-31 (tests), HU-33 (Swagger) y HU-34 (README). También conviene HU-02 (datos de demostración), que no es imprescindible, pero facilita probar el proyecto.
 
 ## 2. Historias por etapa
 
@@ -32,14 +32,14 @@ Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno e
 | HU-01 · Levantar el proyecto desde cero | 🔴 | ✅ | 5/5 | #4 | — |
 | HU-32 · Validar cada cambio en CI | 🔴 | ✅ | 2/2 | #4 | — |
 
-### Etapa 2. Cimientos: 3 de 4
+### Etapa 2. Cimientos: 4 de 4
 
 | Historia | Prioridad | Estado | Criterios | PR | Qué falta |
 |---|---|---|---|---|---|
 | HU-03 · Ejecutar operaciones de forma atómica | 🔴 | ✅ | 4/4 | #7 | — |
 | HU-04 · Recibir errores claros y consistentes | 🔴 | ✅ | 4/4 | #10 | — |
 | HU-05 · Recibir respuestas con un formato estable | 🔴 | ✅ | 3/3 | #10 | — |
-| HU-06 · Respetar la arquitectura hexagonal | 🔴 | 🟡 | 2/5 | #7, #10, #12, #13 | Sacar el DTO HTTP de la edición de órdenes. Limpiar código muerto y nombres. Agregar la regla automática entre capas |
+| HU-06 · Respetar la arquitectura hexagonal | 🔴 | ✅ | 5/5 | #7, #10, #12, #13, #14 | — |
 
 ### Etapa 3. Seguridad: 3 de 3
 
@@ -59,7 +59,7 @@ Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno e
 | HU-15 · Administrar el catálogo | 🔴 | ✅ | 4/4 | #9, #10, #12 | — |
 | HU-16 · Ajustar stock con trazabilidad | 🔴 | ✅ | 4/4 | #9, #12 | — |
 
-### Etapa 5. Núcleo del negocio: 9 de 10
+### Etapa 5. Núcleo del negocio: 10 de 10
 
 | Historia | Prioridad | Estado | Criterios | PR | Qué falta |
 |---|---|---|---|---|---|
@@ -67,7 +67,7 @@ Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno e
 | HU-19 · Consultar una orden | 🔴 | ✅ | 1/1 | #10 | — |
 | HU-20 · Buscar y filtrar órdenes | 🔴 | ✅ | 4/4 | #10, #11 | — |
 | HU-21 · Avanzar una orden por sus estados | 🔴 | ✅ | 4/4 | #8 | — |
-| HU-22 · Registrar el diagnóstico | 🔴 | 🟡 | 1/2 | #8, #9 | Separar la edición de datos del cambio de estado: hoy comparten `PATCH /orders/:id`. El total ya no se puede modificar |
+| HU-22 · Registrar el diagnóstico | 🔴 | ✅ | 2/2 | #8, #9, #14 | — |
 | HU-25 · Cancelar una orden | 🔴 | ✅ | 3/3 | #8, #11, #12 | — |
 | HU-26 · Entregar un equipo | 🔴 | ✅ | 2/2 | #8, #11 | — |
 | HU-28 · Agregar repuestos | 🔴 | ✅ | 4/4 | #8, #9, #12 | — |
@@ -125,22 +125,22 @@ Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno e
 | ID | Estado | PR o detalle |
 |---|---|---|
 | REF-01, REF-16, REF-17, REF-20, REF-24 | ✅ | #12 |
-| REF-02 | 🟡 | #12. Falta `UpdateOrderStatusUseCase` |
+| REF-02 | ✅ | #12, #14 |
 | REF-03, REF-04, REF-05 | ✅ | #13 |
 | REF-06 | ✅ | #7 |
 | REF-07 | ✅ | #9 |
 | REF-08 | ✅ | #8 |
-| REF-09 | 🟡 | #9, #12. Falta validar en la entidad que la falla reportada sea obligatoria |
-| REF-10 | 🟡 | #10. El dominio no importa NestJS, pero las excepciones conservan su código HTTP |
+| REF-09 | ✅ | #9, #12, #14 |
+| REF-10 | ✅ | #10, #14 |
 | REF-11 a REF-14, REF-19 | ✅ | #10 |
 | REF-15 | ✅ | #4 |
 | REF-18 | ⬜ | A evaluar |
-| REF-21 | ⬜ | Con HU-22 |
-| REF-22 | 🟡 | #12. Los repositorios se inyectan por clase abstracta; quedan dos tokens de texto por borrar |
-| REF-23 | 🟡 | #10. Quedan `AppController`, `AppService` y los tokens de REF-22 |
-| REF-25 | ⬜ | Con HU-06 |
-| REF-26 | 🟡 | #11, #12. Quedan `persistance` y la clave `TESTEANDO` |
-| REF-27, REF-28 | ⬜ | Con HU-06 |
+| REF-21 | ✅ | #14 |
+| REF-22 | ✅ | #12, #14 |
+| REF-23 | ✅ | #10, #14 |
+| REF-25 | ✅ | #14 |
+| REF-26 | ✅ | #8, #11, #12, #14 |
+| REF-27, REF-28 | ✅ | #14 |
 
 ### Funcionalidad faltante
 
@@ -169,18 +169,17 @@ Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno e
 | MEJ-04 | ⬜ | HU-02 |
 | MEJ-06, MEJ-10 | ⬜ | HU-35 |
 | MEJ-07 | ✅ | #7 |
-| MEJ-08 | ⬜ | HU-06 |
+| MEJ-08 | ✅ | #14 |
 | MEJ-11, MEJ-12, MEJ-13 | ⬜ | HU-36, HU-37, HU-38 |
 | MEJ-14, MEJ-15, MEJ-16 | ⬜ | Ideas sin historia asignada |
 
 ## 4. Reglas de negocio
 
-De las 47 reglas relevadas, 45 se cumplen. Las tablas de la sección 4 del análisis muestran el estado *inicial*.
+De las 47 reglas relevadas, 46 se cumplen. Las tablas de la sección 4 del análisis muestran el estado *inicial*.
 
 | Regla pendiente | Situación | Historia |
 |---|---|---|
 | RN-22 | No se distingue agotado, bajo y disponible | HU-17 |
-| RN-24 | La falla reportada se exige en el DTO, no en la entidad | REF-09 |
 
 **Reglas que cambiaron:**
 
@@ -204,6 +203,7 @@ De las 47 reglas relevadas, 45 se cumplen. Las tablas de la sección 4 del anál
 | #11 | Búsqueda de órdenes, alta en el historial y cierre | HU-18, HU-20, HU-25, HU-26 | 118 / 113 |
 | #12 | Clientes, catálogo y movimientos de stock | HU-11, HU-12, HU-13, HU-15, HU-16, HU-17, HU-25, HU-28 | 135 / 142 |
 | #13 | Usuarios e inicio de sesión | HU-07, HU-09 | 163 / 157 |
+| #14 | Diagnóstico, estados y arquitectura | HU-06, HU-22 | 187 / 170 |
 
 Los PR #1 a #3 son anteriores al análisis.
 

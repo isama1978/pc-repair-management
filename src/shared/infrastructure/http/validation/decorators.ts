@@ -9,6 +9,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
 // Reglas con parámetros: el contexto lleva el valor hasta el mensaje traducido.
@@ -27,6 +28,10 @@ export const AtMost = (max: number) =>
 
 export const IsOneOf = (values: Record<string, string>) =>
   IsEnum(values, { context: { values: Object.values(values).join(', ') } });
+
+/** El campo puede faltar, pero no ser null. */
+export const NotNull = () =>
+  ValidateIf((_: object, value: unknown) => value !== undefined);
 
 export const Trim = () =>
   Transform(({ value }: { value: unknown }) =>

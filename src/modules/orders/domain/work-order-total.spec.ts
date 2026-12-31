@@ -28,7 +28,7 @@ describe('Total de la orden', () => {
   it('rechaza una mano de obra negativa al abrir y al editar', () => {
     expect(() => open(-1)).toThrow('LABOR_COST_CANNOT_BE_NEGATIVE');
     const order = open(10);
-    expect(() => order.updateTechnicalData({ laborCost: -1 })).toThrow(
+    expect(() => order.updateDetails({ laborCost: -1 })).toThrow(
       'LABOR_COST_CANNOT_BE_NEGATIVE',
     );
     expect(order.laborCost).toBe(10);
