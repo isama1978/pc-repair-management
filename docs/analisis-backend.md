@@ -166,7 +166,7 @@ El **folio** (número de orden legible) existe en la tabla, pero nunca llega al 
 | RN-31 | No se cancela una orden lista, entregada o ya cancelada | ⚠️ | `canBeCancelled()` | Se esquiva con `PATCH /orders/:id` |
 | RN-32 | Una orden cancelada es definitiva | ❌ | — | Se puede volver a `REPARANDO` |
 | RN-33 | Editar una orden exige una nota de 5 caracteres o más | ✅ | [update-order.dto.ts](../src/modules/orders/infrastructure/http/dto/update-order.dto.ts) | Solo en el DTO; al cancelar es opcional |
-| RN-34 | Cada actualización o cancelación guarda usuario, nota y copia de los datos | ⚠️ | [update-order-status.use-case.ts](../src/modules/orders/application/update-order-status.use-case.ts) | No cubre el alta ni los repuestos |
+| RN-34 | Cada actualización o cancelación guarda usuario, nota y copia de los datos | ⚠️ | [edit-order.use-case.ts](../src/modules/orders/application/edit-order.use-case.ts) | No cubre el alta ni los repuestos |
 | RN-35 | El historial se muestra del más reciente al más antiguo | ✅ | [typeorm-work-order.repository.ts](../src/modules/orders/infrastructure/persistence/typeorm-work-order.repository.ts) | |
 | RN-36 | Cada orden tiene un folio único | 💤 | [work-order.orm-entity.ts](../src/modules/orders/infrastructure/persistence/work-order.orm-entity.ts) | No se expone |
 
