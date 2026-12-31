@@ -2,18 +2,18 @@
 
 import { Injectable } from '@nestjs/common';
 import { InventoryItemOrmEntity } from './inventory-item.orm-entity';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
 import { InventoryItem } from '../../domain/inventory-item.entity';
 import { InventoryRepository } from '../../domain/inventory.repository';
 import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
 
 @Injectable()
 export class TypeOrmInventoryRepository implements InventoryRepository {
-  constructor(
-    @InjectRepository(InventoryItemOrmEntity)
-    private readonly repository: Repository<InventoryItemOrmEntity>,
-  ) {}
+  constructor(private readonly unitOfWork: TypeOrmUnitOfWork) {}
+
+  private get repository() {
+    return this.unitOfWork.manager.getRepository(InventoryItemOrmEntity);
+  }
 
   async findBySku(sku: string): Promise<InventoryItem | null> {
     const orm = await this.repository.findOne({ where: { sku } });
@@ -27,6 +27,14 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
 
   async findById(id: string): Promise<InventoryItem | null> {
     const orm = await this.repository.findOne({ where: { id } });
+    return orm ? this.toDomain(orm) : null;
+  }
+
+  async findByIdForUpdate(id: string): Promise<InventoryItem | null> {
+    const orm = await this.repository.findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
     return orm ? this.toDomain(orm) : null;
   }
 

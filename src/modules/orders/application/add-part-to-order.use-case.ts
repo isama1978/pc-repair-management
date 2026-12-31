@@ -1,11 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { Injectable } from '@nestjs/common';
+import { UnitOfWork } from '../../common/application/unit-of-work';
 import { WorkOrderRepository } from 'src/modules/orders/domain/work-order.repository';
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
-import {
-  ORDER_PARTS_REPOSITORY,
-  OrderPartsRepository,
-} from 'src/modules/orders/domain/order-parts.repository';
+import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
 import { OrderPart } from 'src/modules/orders/domain/order-part.entity';
 import { InsufficientStockException } from '../../inventory/domain/exceptions/insufficient-stock.exception';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
@@ -14,7 +11,7 @@ import { PartNotFoundException } from '../domain/exceptions/part-not-found.excep
 @Injectable()
 export class AddPartToOrderUseCase {
   constructor(
-    private readonly dataSource: DataSource, // Necesario para la transacción
+    private readonly unitOfWork: UnitOfWork,
     private readonly orderRepo: WorkOrderRepository,
     private readonly inventoryRepo: InventoryRepository,
     private readonly orderPartsRepo: OrderPartsRepository,
@@ -30,11 +27,13 @@ export class AddPartToOrderUseCase {
     quantity: number;
   }) {
     // Usamos la transacción para asegurar atomicidad
-    return await this.dataSource.transaction(async (manager) => {
+    return await this.unitOfWork.run(async () => {
       // 1. Buscar la orden y el repuesto
-      // Es importante usar los datos más frescos de la DB
-      const order = await this.orderRepo.findById(orderId);
-      const part = await this.inventoryRepo.findById(partId);
+      // Se bloquean ambas filas: otro pedido sobre la misma orden o el mismo
+      // repuesto espera, y nunca calcula con un stock o un total viejos.
+      // Siempre en este orden, para que dos pedidos no se bloqueen entre sí.
+      const order = await this.orderRepo.findByIdForUpdate(orderId);
+      const part = await this.inventoryRepo.findByIdForUpdate(partId);
 
       if (!order) {
         throw new OrderNotFoundException(orderId);
@@ -79,6 +78,5 @@ export class AddPartToOrderUseCase {
         currentStock: part.stock,
       };
     });
-    // Si algo falla dentro del bloque anterior, TypeORM hace ROLLBACK automáticamente.
   }
 }

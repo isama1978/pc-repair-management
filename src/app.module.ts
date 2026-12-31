@@ -10,6 +10,7 @@ import {
 } from 'nestjs-i18n';
 import { buildDatabaseOptions } from './config/database.config';
 import { validateEnv } from './config/env.validation';
+import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
@@ -28,6 +29,7 @@ import { OrdersModule } from './modules/orders/orders.module';
         autoLoadEntities: true,
       }),
     }),
+    DatabaseModule,
     I18nModule.forRoot({
       fallbackLanguage: 'en',
       loaderOptions: {

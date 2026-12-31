@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { DataSource } from 'typeorm';
+import { UnitOfWork } from '../../common/application/unit-of-work';
 import { AddPartToOrderUseCase } from './add-part-to-order.use-case';
 import { WorkOrderRepository } from '../domain/work-order.repository';
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
@@ -27,24 +27,22 @@ describe('AddPartToOrderUseCase', () => {
     };
 
     const mockWorkOrderRepo = {
-      findById: jest.fn(),
+      findByIdForUpdate: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
     };
     const mockInventoryRepo = {
       findBySku: jest.fn(),
       save: jest.fn(),
-      findById: jest.fn(),
+      findByIdForUpdate: jest.fn(),
       update: jest.fn(),
     };
-    const mockDataSource = {
-      transaction: jest.fn().mockImplementation((cb) => cb()),
-    };
+    const mockUnitOfWork: UnitOfWork = { run: (work) => work() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AddPartToOrderUseCase,
-        { provide: DataSource, useValue: mockDataSource },
+        { provide: UnitOfWork, useValue: mockUnitOfWork },
         { provide: WorkOrderRepository, useValue: mockWorkOrderRepo },
         { provide: InventoryRepository, useValue: mockInventoryRepo },
         { provide: OrderPartsRepository, useValue: mockOrderPartsRepo },
@@ -133,8 +131,8 @@ describe('AddPartToOrderUseCase', () => {
       totalAmount: 100, // Inicializado con el costo de mano de obra
     });
 
-    orderRepository.findById.mockResolvedValue(mockOrder as any);
-    inventoryRepository.findById.mockResolvedValue(mockItem as any);
+    orderRepository.findByIdForUpdate.mockResolvedValue(mockOrder);
+    inventoryRepository.findByIdForUpdate.mockResolvedValue(mockItem);
 
     // 🎯 ACÁ ESTÁ EL FIX: Decile al mock que devuelva un número (ej: 50)
     orderPartsRepository.sumTotalByOrderId.mockResolvedValue(50);

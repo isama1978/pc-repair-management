@@ -2,18 +2,31 @@ import { Injectable } from '@nestjs/common';
 import { WorkOrderRepository } from '../domain/work-order.repository';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { UpdateOrderDto } from '../infrastructure/http/dto/update-order.dto';
+import { UnitOfWork } from '../../common/application/unit-of-work';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 
 @Injectable()
 export class UpdateOrderStatusUseCase {
-  constructor(private readonly repository: WorkOrderRepository) {}
+  constructor(
+    private readonly unitOfWork: UnitOfWork,
+    private readonly repository: WorkOrderRepository,
+  ) {}
 
   async execute(
     orderId: string,
     technicianId: string,
     data: Partial<UpdateOrderDto>,
   ) {
-    const order = await this.repository.findById(orderId);
+    // La orden y su historial se guardan juntos o no se guardan.
+    return this.unitOfWork.run(() => this.update(orderId, technicianId, data));
+  }
+
+  private async update(
+    orderId: string,
+    technicianId: string,
+    data: Partial<UpdateOrderDto>,
+  ) {
+    const order = await this.repository.findByIdForUpdate(orderId);
     if (!order) throw new OrderNotFoundException(orderId);
 
     const oldStatus = order.status;
