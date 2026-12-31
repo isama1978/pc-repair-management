@@ -1,8 +1,14 @@
-// src/modules/inventory/domain/inventory-item.entity.ts
-
 import { InvalidDomainValueException } from '../../common/domain/exceptions/InvalidDomainValueException';
 import { ensureValidQuantity } from '../../common/domain/quantity';
 import { InsufficientStockException } from './exceptions/insufficient-stock.exception';
+import { ItemInactiveException } from './exceptions/item-inactive.exception';
+import {
+  StockChange,
+  StockMovement,
+  StockMovementType,
+} from './stock-movement';
+
+const DEFAULT_MIN_STOCK = 2;
 
 export interface InventoryProps {
   id?: string;
@@ -12,38 +18,54 @@ export interface InventoryProps {
   stock: number;
   unitPrice: number;
   minStockAlert: number;
+  isActive?: boolean;
   updatedAt?: Date;
 }
 
-interface UpdateInventoryProps {
-  sku?: string;
-  nameKey?: string;
-  category?: string;
-  stock?: number;
-  unitPrice?: number;
+/** Datos editables. El stock no está: solo cambia con movimientos. */
+export type InventoryItemData = Pick<
+  InventoryProps,
+  'sku' | 'nameKey' | 'category' | 'unitPrice' | 'minStockAlert'
+>;
+
+export type NewInventoryItem = Omit<InventoryItemData, 'minStockAlert'> & {
+  stock: number;
   minStockAlert?: number;
-  updatedAt?: Date;
-}
+};
+
+const ensureValidAmounts = (data: Partial<InventoryItemData>) => {
+  if (data.unitPrice !== undefined && data.unitPrice < 0) {
+    throw new InvalidDomainValueException('PRICE_CANNOT_BE_NEGATIVE');
+  }
+  if (data.minStockAlert !== undefined && data.minStockAlert < 0) {
+    throw new InvalidDomainValueException('MIN_STOCK_CANNOT_BE_NEGATIVE');
+  }
+};
 
 export class InventoryItem {
   private props: InventoryProps;
+  private readonly movements: StockMovement[] = [];
 
   constructor(props: InventoryProps) {
-    // 🛡️ Validaciones iniciales con llaves i18n
     if (props.stock < 0) {
       throw new InvalidDomainValueException('STOCK_CANNOT_BE_NEGATIVE');
     }
-    if (props.unitPrice < 0) {
-      throw new InvalidDomainValueException('PRICE_CANNOT_BE_NEGATIVE');
-    }
-    if (props.minStockAlert < 0) {
-      throw new InvalidDomainValueException('MIN_STOCK_CANNOT_BE_NEGATIVE');
-    }
-
+    ensureValidAmounts(props);
     this.props = { ...props };
   }
 
-  // GETTERS (Lectura segura intacta)
+  /** Da de alta un repuesto. El constructor se usa para los que ya existen. */
+  static create(data: NewInventoryItem, userId: string): InventoryItem {
+    const item = new InventoryItem({
+      ...data,
+      minStockAlert: data.minStockAlert ?? DEFAULT_MIN_STOCK,
+    });
+    if (item.stock > 0) {
+      item.record(item.stock, { type: StockMovementType.INITIAL, userId });
+    }
+    return item;
+  }
+
   get id() {
     return this.props.id;
   }
@@ -65,19 +87,39 @@ export class InventoryItem {
   get minStockAlert() {
     return this.props.minStockAlert;
   }
+  get isActive() {
+    return this.props.isActive ?? true;
+  }
   get updatedAt() {
     return this.props.updatedAt;
   }
-
-  // Lógica de Stock
-  public addStock(quantity: number): void {
-    ensureValidQuantity(quantity);
-    this.props.stock += quantity;
-    this.props.updatedAt = new Date();
+  /** Movimientos hechos sobre esta instancia. Se guardan junto con el stock. */
+  get newMovements(): readonly StockMovement[] {
+    return this.movements;
   }
 
-  public decreaseStock(quantity: number): void {
+  public addStock(
+    quantity: number,
+    change: StockChange<
+      StockMovementType.ENTRY | StockMovementType.ORDER_RETURN
+    >,
+  ): void {
     ensureValidQuantity(quantity);
+    // Una orden puede devolver un repuesto que se retiró mientras lo usaba.
+    if (change.type !== StockMovementType.ORDER_RETURN) this.ensureActive();
+
+    this.props.stock += quantity;
+    this.record(quantity, change);
+  }
+
+  public decreaseStock(
+    quantity: number,
+    change: StockChange<
+      StockMovementType.WRITE_OFF | StockMovementType.ORDER_USE
+    >,
+  ): void {
+    ensureValidQuantity(quantity);
+    this.ensureActive();
     if (this.props.stock < quantity) {
       throw new InsufficientStockException(
         this.props.sku,
@@ -85,41 +127,58 @@ export class InventoryItem {
         quantity,
       );
     }
+
     this.props.stock -= quantity;
-    this.props.updatedAt = new Date();
+    this.record(quantity, change);
   }
 
   public isLowStock(): boolean {
     return this.props.stock <= this.props.minStockAlert;
   }
 
-  /**
-   * Actualización segura de campos.
-   * Mantiene las reglas de negocio y actualiza la fecha automáticamente.
-   */
-  public update(props: UpdateInventoryProps): void {
-    // 1. Validaciones de negocio en la actualización
-    if (props.unitPrice !== undefined && props.unitPrice < 0) {
-      throw new InvalidDomainValueException('PRICE_CANNOT_BE_NEGATIVE');
+  public update(data: Partial<InventoryItemData>): void {
+    ensureValidAmounts(data);
+    const { sku, nameKey, category, unitPrice, minStockAlert } = data;
+
+    if (sku !== undefined) this.props.sku = sku;
+    if (nameKey !== undefined) this.props.nameKey = nameKey;
+    if (category !== undefined) this.props.category = category;
+    if (unitPrice !== undefined) this.props.unitPrice = unitPrice;
+    if (minStockAlert !== undefined) this.props.minStockAlert = minStockAlert;
+    this.touch();
+  }
+
+  /** Lo retira del catálogo. Las órdenes que ya lo usaron lo conservan. */
+  public deactivate(): void {
+    this.props.isActive = false;
+    this.touch();
+  }
+
+  public activate(): void {
+    this.props.isActive = true;
+    this.touch();
+  }
+
+  private ensureActive(): void {
+    if (!this.isActive) throw new ItemInactiveException(this.sku);
+  }
+
+  private record(
+    quantity: number,
+    change: StockChange<StockMovementType>,
+  ): void {
+    const isManual =
+      change.type === StockMovementType.ENTRY ||
+      change.type === StockMovementType.WRITE_OFF;
+    if (isManual && !change.reason?.trim()) {
+      throw new InvalidDomainValueException('STOCK_REASON_REQUIRED');
     }
 
-    if (props.stock !== undefined && props.stock < 0) {
-      throw new InvalidDomainValueException('STOCK_CANNOT_BE_NEGATIVE');
-    }
+    this.movements.push({ ...change, quantity, stockAfter: this.stock });
+    this.touch();
+  }
 
-    if (props.minStockAlert !== undefined && props.minStockAlert < 0) {
-      throw new InvalidDomainValueException('MIN_STOCK_CANNOT_BE_NEGATIVE');
-    }
-
-    // 2. SAFE MERGE (Sin perder nada)
-    Object.entries(props).forEach(([key, value]) => {
-      if (key === 'id') return; // El ID es inmutable
-      if (value !== undefined) {
-        (this.props as any)[key] = value;
-      }
-    });
-
-    // 3. Marca de tiempo automática
+  private touch(): void {
     this.props.updatedAt = new Date();
   }
 }

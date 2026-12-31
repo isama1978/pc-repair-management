@@ -1,9 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Like, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
+import { Page, PageRequest } from '../../../common/domain/page';
+import { contains } from '../../../common/infrastructure/contains';
 import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
 import { Client } from '../../domain/client.entity';
-import { ClientRepository } from '../../domain/client.repository';
+import {
+  ClientFilters,
+  ClientRepository,
+} from '../../domain/client.repository';
 import { DniAlreadyExistsException } from '../../domain/exceptions/dni-already-exists.exception';
 import { ClientOrmEntity } from './client.orm-entity';
 
@@ -23,7 +28,7 @@ export class TypeOrmClientRepository implements ClientRepository {
 
   async update(client: Client): Promise<void> {
     await this.clientRepository
-      .update(client.id || '', this.toColumns(client))
+      .update(client.id!, this.toColumns(client))
       .catch(this.translateError(client.dni));
   }
 
@@ -32,22 +37,18 @@ export class TypeOrmClientRepository implements ClientRepository {
     return orm ? this.toDomain(orm) : null;
   }
 
-  async findByDni(dni: string): Promise<Client | null> {
-    const orm = await this.clientRepository.findOne({ where: { dni } });
-    return orm ? this.toDomain(orm) : null;
-  }
-
-  async searchByName(name: string): Promise<Client[]> {
-    const orms = await this.clientRepository.find({
-      where: { fullname: Like(`%${name}%`) },
-      order: { fullname: 'ASC' },
+  async search(
+    { name, dni }: ClientFilters,
+    { page, limit }: PageRequest,
+  ): Promise<Page<Client>> {
+    const [orms, total] = await this.clientRepository.findAndCount({
+      where: { dni, fullname: name ? contains(name) : undefined },
+      // El id desempata a los homónimos, para que la paginación sea estable.
+      order: { fullname: 'ASC', id: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
-    return orms.map((orm) => this.toDomain(orm));
-  }
-
-  async findAll(): Promise<Client[]> {
-    const orms = await this.clientRepository.find();
-    return orms.map((orm) => this.toDomain(orm));
+    return { items: orms.map((orm) => this.toDomain(orm)), total };
   }
 
   private toColumns(client: Client) {
@@ -55,18 +56,12 @@ export class TypeOrmClientRepository implements ClientRepository {
     return { fullname, phone, email, address, notes, dni };
   }
 
-  private toDomain(orm: ClientOrmEntity): Client {
-    return new Client(
-      orm.id,
-      orm.fullname,
-      orm.phone,
-      orm.email,
-      orm.address,
-      orm.notes,
-      orm.dni,
-    );
+  private toDomain({ id, ...orm }: ClientOrmEntity): Client {
+    const { fullname, phone, email, address, notes, dni } = orm;
+    return new Client(id, { fullname, phone, email, address, notes, dni });
   }
 
+  /** El DNI repetido lo detecta la base: así no hay carrera entre dos altas. */
   private translateError(dni: string) {
     return (error: unknown): never => {
       if (isUniqueViolation(error)) throw new DniAlreadyExistsException(dni);

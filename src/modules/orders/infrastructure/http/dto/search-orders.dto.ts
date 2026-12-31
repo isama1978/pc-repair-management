@@ -1,7 +1,4 @@
-import { Type } from 'class-transformer';
 import {
-  Allow,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -9,11 +6,10 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
-  AtLeast,
-  AtMost,
   IsIsoDate,
   IsOneOf,
 } from '../../../../../common/validation/decorators';
+import { PageQueryDto } from '../../../../../common/validation/page-query.dto';
 import { WorkOrderStatus } from '../../../domain/work-order-status';
 
 /** Valor de technicianId que representa a quien hace el pedido. */
@@ -24,7 +20,7 @@ export enum SortDirection {
   DESC = 'desc',
 }
 
-export class SearchOrdersDto {
+export class SearchOrdersDto extends PageQueryDto {
   @IsOneOf(WorkOrderStatus)
   @IsOptional()
   status?: WorkOrderStatus;
@@ -53,26 +49,7 @@ export class SearchOrdersDto {
   @IsOptional()
   to?: Date;
 
-  @Type(() => Number)
-  @IsInt()
-  @AtLeast(1)
-  @AtMost(1_000_000)
-  page: number = 1;
-
-  @Type(() => Number)
-  @IsInt()
-  @AtLeast(1)
-  @AtMost(100)
-  limit: number = 20;
-
   /** Por folio: desc muestra primero las más nuevas. */
   @IsOneOf(SortDirection)
   sort: SortDirection = SortDirection.DESC;
-
-  // Los usa nestjs-i18n para elegir el idioma.
-  @Allow()
-  lang?: string;
-
-  @Allow()
-  l?: string;
 }

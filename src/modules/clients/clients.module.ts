@@ -1,25 +1,21 @@
 import { Module } from '@nestjs/common';
-import { TypeOrmClientRepository } from './infrastructure/persistence/typeorm-client.repository';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { CreateClientUseCase } from './application/create-client.use-case';
+import { QueryClientsUseCase } from './application/query-clients.use-case';
+import { UpdateClientUseCase } from './application/update-client.use-case';
+import { ClientRepository } from './domain/client.repository';
 import { ClientController } from './infrastructure/http/clients.controller';
 import { ClientOrmEntity } from './infrastructure/persistence/client.orm-entity';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { FindClientByDniUseCase } from './application/find-client-by-dni.use-case';
-import { FindClientByNameUseCase } from './application/find-client-by-name.use-case';
-import { UpdateClientUseCase } from './application/update-client.use-case';
+import { TypeOrmClientRepository } from './infrastructure/persistence/typeorm-client.repository';
 
 @Module({
   imports: [TypeOrmModule.forFeature([ClientOrmEntity])],
   controllers: [ClientController],
   providers: [
+    QueryClientsUseCase,
     CreateClientUseCase,
-    FindClientByDniUseCase,
-    FindClientByNameUseCase,
     UpdateClientUseCase,
-    {
-      provide: 'CLIENT_REPOSITORY',
-      useClass: TypeOrmClientRepository,
-    },
+    { provide: ClientRepository, useClass: TypeOrmClientRepository },
   ],
 })
 export class ClientsModule {}

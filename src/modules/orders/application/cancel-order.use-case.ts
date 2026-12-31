@@ -4,6 +4,7 @@ import { InventoryRepository } from '../../inventory/domain/inventory.repository
 import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
 import { UnitOfWork } from '../../common/application/unit-of-work';
 import { Actor } from '../../common/domain/actor';
+import { StockMovementType } from '../../inventory/domain/stock-movement';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 
@@ -37,7 +38,12 @@ export class CancelOrderUseCase {
           assigned.partId,
         );
         if (inventoryItem) {
-          inventoryItem.addStock(assigned.quantity);
+          inventoryItem.addStock(assigned.quantity, {
+            type: StockMovementType.ORDER_RETURN,
+            userId: actor.userId,
+            orderId,
+            reason: order.cancellationReason,
+          });
           await this.inventoryRepo.update(inventoryItem);
         }
         await this.orderPartsRepo.removePart(assigned.id!);

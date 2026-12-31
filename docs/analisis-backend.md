@@ -2,7 +2,7 @@
 
 - **Fecha:** 31/12/2026
 - **Código analizado:** rama `main`, commit `10213c5`
-- **Alcance:** foto del código en ese commit. El avance posterior está en la [sección 12](#12-avance).
+- **Alcance:** foto del código en ese commit. El avance posterior está en [progreso.md](progreso.md) y las notas técnicas, en la [sección 12](#12-notas-de-implementación).
 - **Objetivo:** dejar el backend como un MVP presentable en un portfolio.
 
 ## Índice
@@ -18,7 +18,7 @@
 9. [Decisiones pendientes](#9-decisiones-pendientes)
 10. [Historias de usuario](#10-historias-de-usuario)
 11. [Orden de trabajo propuesto](#11-orden-de-trabajo-propuesto)
-12. [Avance](#12-avance)
+12. [Notas de implementación](#12-notas-de-implementación)
 
 ---
 
@@ -142,7 +142,7 @@ El **folio** (número de orden legible) existe en la tabla, pero nunca llega al 
 
 | ID | Regla | Estado | Ubicación | Observaciones |
 |---|---|---|---|---|
-| RN-15 | El SKU es único | ⚠️ | [create-inventory-item.use.case.ts](../src/modules/inventory/application/create-inventory-item.use.case.ts) | Se controla al crear; al editar solo frena la base, con un 500 |
+| RN-15 | El SKU es único | ⚠️ | `create-inventory-item.use.case.ts` | Se controla al crear; al editar solo frena la base, con un 500 |
 | RN-16 | El stock no puede ser negativo | ⚠️ | [inventory-item.entity.ts](../src/modules/inventory/domain/inventory-item.entity.ts) | `increase` con una cantidad negativa esquiva la entidad; solo frena la base |
 | RN-17 | El precio no puede ser negativo | ✅ | inventory-item.entity.ts | |
 | RN-18 | No se puede retirar más stock del disponible | ⚠️ | inventory-item.entity.ts | Falla con pedidos simultáneos |
@@ -413,7 +413,7 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 | D-03 | ¿Se cobra mano de obra al cancelar? | Mantener la regla actual, permitiendo ajustar el importe |
 | D-04 | ¿Qué puede hacer cada rol? | ✅ `ADMIN`: usuarios, precios y ajustes de stock. `TECH`: clientes y órdenes |
 | D-05 | ¿Un técnico ve las órdenes de otros? | ✅ Las ve todas, pero solo modifica las suyas. `ADMIN` modifica cualquiera |
-| D-06 | ¿Email y dirección del cliente son obligatorios? | Opcionales; alcanza con nombre, teléfono y DNI |
+| D-06 | ¿Email y dirección del cliente son obligatorios? | Implementado como opcionales; alcanza con nombre, teléfono y DNI |
 | D-07 | ¿Los repuestos se descuentan al presupuestar o al usarlos? | Al agregarlos a la orden, como ahora |
 | D-08 | ¿Estados de la API en español o inglés? | Mantener los valores actuales para no migrar datos |
 | D-09 | ¿Hay datos valiosos en la base actual? | ✅ Son datos ficticios en `users`, `clients` e `inventory`. Interesa conservar los 54 repuestos, que tienen un backup en JSON y pasarán a ser parte del seed (HU-02). El backup está comprobado: 54 filas con SKU único y sin valores nulos. Neon tiene además 3 órdenes, 3 repuestos asignados y 1 entrada de historial **sin backup**. No hace falta recrear la base: la migración inicial la adopta sin modificarla |
@@ -427,11 +427,11 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-01 · Levantar el proyecto desde cero** · 🔴 · L
 *Como persona que evalúa el proyecto, quiero levantarlo con pocos comandos para poder probarlo.*
-- [ ] Las migraciones crean el esquema completo en una base vacía, con claves foráneas y restricciones (DNI y SKU únicos, stock no negativo).
-- [ ] Docker Compose levanta la API y PostgreSQL.
-- [ ] Existe `.env.example` y se valida la configuración al arrancar.
-- [ ] La conexión funciona con y sin SSL.
-- [ ] `start:prod` funciona y las traducciones se cargan.
+- [x] Las migraciones crean el esquema completo en una base vacía, con claves foráneas y restricciones (DNI y SKU únicos, stock no negativo).
+- [x] Docker Compose levanta la API y PostgreSQL.
+- [x] Existe `.env.example` y se valida la configuración al arrancar.
+- [x] La conexión funciona con y sin SSL.
+- [x] `start:prod` funciona y las traducciones se cargan.
 - *Cubre:* BUG-06, BUG-14, BUG-15, FAL-13, MEJ-03, REF-15
 
 **HU-02 · Contar con datos de demostración** · 🟡 · S
@@ -444,32 +444,32 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-03 · Ejecutar operaciones de forma atómica** · 🔴 · L
 *Como responsable del taller, quiero que una operación se complete entera o no se aplique, para confiar en el stock.*
-- [ ] Un puerto `UnitOfWork` hace que todos los repositorios compartan la transacción.
-- [ ] Un rechazo no deja cambios parciales.
-- [ ] La actualización de la orden y su historial se guardan juntos.
-- [ ] Diez altas simultáneas se completan sin bloquear la API y con el stock exacto.
+- [x] Un puerto `UnitOfWork` hace que todos los repositorios compartan la transacción.
+- [x] Un rechazo no deja cambios parciales.
+- [x] La actualización de la orden y su historial se guardan juntos.
+- [x] Diez altas simultáneas se completan sin bloquear la API y con el stock exacto.
 - *Cubre:* BUG-01, BUG-02, BUG-28, REF-06, MEJ-07
 
 **HU-04 · Recibir errores claros y consistentes** · 🔴 · M
 *Como consumidor de la API, quiero errores uniformes y traducidos para saber qué corregir.*
-- [ ] Todas las respuestas de error usan el mismo formato, con un código estable.
-- [ ] Todas las claves existen en español e inglés.
-- [ ] Un dato inválido devuelve 400, un recurso inexistente 404 y un conflicto 409.
-- [ ] Un error interno no expone detalles técnicos.
+- [x] Todas las respuestas de error usan el mismo formato, con un código estable.
+- [x] Todas las claves existen en español e inglés.
+- [x] Un dato inválido devuelve 400, un recurso inexistente 404 y un conflicto 409.
+- [x] Un error interno no expone detalles técnicos.
 - *Cubre:* BUG-17 a BUG-21, BUG-27, REF-10, REF-11, REF-12
 
 **HU-05 · Recibir respuestas con un formato estable** · 🔴 · M
 *Como consumidor de la API, quiero respuestas predecibles para integrarme con facilidad.*
-- [ ] Ninguna respuesta contiene `props`.
-- [ ] Una orden tiene los mismos campos en todos los listados, incluido el folio.
-- [ ] Hay un solo mapper por entidad.
+- [x] Ninguna respuesta contiene `props`.
+- [x] Una orden tiene los mismos campos en todos los listados, incluido el folio.
+- [x] Hay un solo mapper por entidad.
 - *Cubre:* BUG-16, BUG-25, REF-13, REF-14, REF-19
 
 **HU-06 · Respetar la arquitectura hexagonal** · 🔴 · L
 *Como desarrollador, quiero capas bien separadas para poder cambiar y probar cada parte.*
-- [ ] El dominio no importa NestJS, TypeORM ni infraestructura.
+- [x] El dominio no importa NestJS, TypeORM ni infraestructura.
 - [ ] La aplicación no importa infraestructura ni TypeORM.
-- [ ] Los módulos se comunican mediante puertos exportados.
+- [x] Los módulos se comunican mediante puertos exportados.
 - [ ] No queda código muerto y los nombres son consistentes.
 - [ ] Una regla automática verifica las dependencias entre capas.
 - *Cubre:* REF-01, REF-02, REF-09, REF-16, REF-17, REF-20, REF-22 a REF-28, BUG-32, BUG-34, MEJ-08
@@ -478,18 +478,18 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-07 · Iniciar sesión** · 🔴 · M
 *Como miembro del taller, quiero ingresar con mi cuenta para usar el sistema.*
-- [ ] Un usuario inactivo no puede ingresar, con el mismo error que una credencial inválida.
-- [ ] Un usuario desactivado pierde el acceso aunque su token siga vigente.
+- [x] Un usuario inactivo no puede ingresar, con el mismo error que una credencial inválida.
+- [x] Un usuario desactivado pierde el acceso aunque su token siga vigente.
 - [ ] El módulo usa puertos para usuarios, hash y tokens.
 - [ ] Se limitan los intentos fallidos.
 - *Cubre:* BUG-11, REF-03, REF-04, REF-05
 
 **HU-08 · Restringir acciones por rol** · 🔴 · M
 *Como administrador, quiero limitar acciones por rol para proteger precios, stock y usuarios.*
-- [ ] Toda ruta exige autenticación salvo las marcadas como públicas.
-- [ ] El inventario queda protegido.
-- [ ] Sin token se responde 401; sin permiso, 403.
-- [ ] Los permisos siguen D-04 y D-05.
+- [x] Toda ruta exige autenticación salvo las marcadas como públicas.
+- [x] El inventario queda protegido.
+- [x] Sin token se responde 401; sin permiso, 403.
+- [x] Los permisos siguen D-04 y D-05.
 - *Cubre:* BUG-03, FAL-02
 
 **HU-09 · Gestionar usuarios** · 🔴 · M
@@ -507,21 +507,21 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-11 · Registrar un cliente** · 🔴 · S
 *Como técnico, quiero registrar clientes sin duplicarlos para mantener ordenados sus datos.*
-- [ ] Un DNI existente devuelve 409.
-- [ ] El email, si se informa, debe ser válido.
-- [ ] Las reglas están en la entidad y tienen tests.
+- [x] Un DNI existente devuelve 409.
+- [x] El email, si se informa, debe ser válido.
+- [x] Las reglas están en la entidad y tienen tests.
 - *Cubre:* BUG-22, RN-10, RN-11
 
 **HU-12 · Buscar y listar clientes** · 🔴 · M
 *Como técnico, quiero encontrar clientes por nombre o DNI para atenderlos rápido.*
-- [ ] La búsqueda ignora mayúsculas.
-- [ ] El listado está paginado; si no hay resultados, devuelve una lista vacía.
+- [x] La búsqueda ignora mayúsculas.
+- [x] El listado está paginado; si no hay resultados, devuelve una lista vacía.
 - *Cubre:* BUG-23, FAL-09, FAL-12
 
 **HU-13 · Editar un cliente** · 🔴 · S
 *Como técnico, quiero corregir los datos de un cliente para mantenerlos al día.*
-- [ ] Se pueden enviar solo los campos que cambian.
-- [ ] No se puede usar el DNI de otro cliente.
+- [x] Se pueden enviar solo los campos que cambian.
+- [x] No se puede usar el DNI de otro cliente.
 - *Cubre:* RN-14, REF-20
 
 **HU-14 · Ver un cliente y sus órdenes** · 🟡 · S
@@ -533,18 +533,18 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-15 · Administrar el catálogo** · 🔴 · M
 *Como administrador, quiero crear, consultar, editar y retirar repuestos para mantener el catálogo.*
-- [ ] Se guarda el stock mínimo indicado, incluido el cero.
-- [ ] Un SKU repetido devuelve 409 al crear y al editar.
-- [ ] La edición no modifica el stock.
-- [ ] Un repuesto retirado no se puede usar, pero sigue visible en órdenes anteriores.
+- [x] Se guarda el stock mínimo indicado, incluido el cero.
+- [x] Un SKU repetido devuelve 409 al crear y al editar.
+- [x] La edición no modifica el stock.
+- [x] Un repuesto retirado no se puede usar, pero sigue visible en órdenes anteriores.
 - *Cubre:* BUG-13, FAL-10, RN-15, RN-20
 
 **HU-16 · Ajustar stock con trazabilidad** · 🔴 · M
 *Como administrador, quiero registrar ingresos y mermas con su motivo para explicar cada cambio.*
-- [ ] Solo se aceptan cantidades enteras positivas.
-- [ ] El stock nunca queda negativo.
-- [ ] Cada movimiento guarda tipo, cantidad, motivo, usuario, fecha y orden relacionada.
-- [ ] Los movimientos se pueden consultar por repuesto.
+- [x] Solo se aceptan cantidades enteras positivas.
+- [x] El stock nunca queda negativo.
+- [x] Cada movimiento guarda tipo, cantidad, motivo, usuario, fecha y orden relacionada.
+- [x] Los movimientos se pueden consultar por repuesto.
 - *Cubre:* BUG-04, FAL-11, RN-21
 
 **HU-17 · Detectar faltantes** · 🟡 · S
@@ -557,37 +557,37 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-18 · Registrar el ingreso de un equipo** · 🔴 · M
 *Como técnico, quiero registrar un equipo y su falla para iniciar la reparación.*
-- [ ] Un cliente inexistente devuelve un error claro.
-- [ ] Se devuelve el folio.
-- [ ] El total inicial coincide con la mano de obra y no lo define quien llama.
-- [ ] El alta y la nota inicial quedan en el historial.
+- [x] Un cliente inexistente devuelve un error claro.
+- [x] Se devuelve el folio.
+- [x] El total inicial coincide con la mano de obra y no lo define quien llama.
+- [x] El alta y la nota inicial quedan en el historial.
 - *Cubre:* BUG-09, BUG-26, RN-24, RN-25, RN-36
 
 **HU-19 · Consultar una orden** · 🔴 · S
 *Como técnico, quiero ver el detalle de una orden para saber qué hacer.*
-- [ ] Incluye folio, cliente, técnico, equipo, repuestos e importes.
+- [x] Incluye folio, cliente, técnico, equipo, repuestos e importes.
 - *Cubre:* FAL-03
 
 **HU-20 · Buscar y filtrar órdenes** · 🔴 · M
 *Como técnico, quiero filtrar órdenes para encontrar mi trabajo pendiente.*
-- [ ] `GET /orders` filtra por estado, técnico, DNI, número de serie y fechas, y reemplaza las rutas actuales.
-- [ ] Un estado inexistente devuelve 400.
-- [ ] El número de serie devuelve todos los ingresos del equipo.
-- [ ] Hay paginación y orden.
+- [x] `GET /orders` filtra por estado, técnico, DNI, número de serie y fechas, y reemplaza las rutas actuales.
+- [x] Un estado inexistente devuelve 400.
+- [x] El número de serie devuelve todos los ingresos del equipo.
+- [x] Hay paginación y orden.
 - *Cubre:* BUG-24, FAL-12
 
 **HU-21 · Avanzar una orden por sus estados** · 🔴 · M
 *Como técnico, quiero avanzar la orden paso a paso para reflejar el trabajo real.*
-- [ ] Solo se permiten las transiciones acordadas en D-01.
-- [ ] Cada cambio registra usuario, fecha y nota.
-- [ ] Los estados finales no admiten cambios.
-- [ ] Hay tests para las transiciones válidas e inválidas.
+- [x] Solo se permiten las transiciones acordadas en D-01.
+- [x] Cada cambio registra usuario, fecha y nota.
+- [x] Los estados finales no admiten cambios.
+- [x] Hay tests para las transiciones válidas e inválidas.
 - *Cubre:* BUG-07, FAL-05, REF-08, REF-21
 
 **HU-22 · Registrar el diagnóstico** · 🔴 · S
 *Como técnico, quiero cargar el diagnóstico y los datos del equipo para documentar el trabajo.*
 - [ ] No permite modificar el estado ni el total.
-- [ ] Una orden entregada o cancelada no se puede editar.
+- [x] Una orden entregada o cancelada no se puede editar.
 - *Cubre:* BUG-10, RN-28, REF-21
 
 **HU-23 · Gestionar el presupuesto** · 🟡 · M
@@ -606,15 +606,15 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-25 · Cancelar una orden** · 🔴 · M
 *Como técnico, quiero cancelar una orden para cerrar una reparación que no se hará.*
-- [ ] Es la única forma de llegar a `CANCELADO`.
-- [ ] Repone todo el stock una sola vez y exige un motivo.
-- [ ] Conserva qué repuestos se habían usado.
+- [x] Es la única forma de llegar a `CANCELADO`.
+- [x] Repone todo el stock una sola vez y exige un motivo.
+- [x] Conserva qué repuestos se habían usado.
 - *Cubre:* BUG-05, RN-31, RN-32, RN-43
 
 **HU-26 · Entregar un equipo** · 🔴 · S
 *Como técnico, quiero registrar la entrega para cerrar la orden.*
-- [ ] Solo se entrega una orden `LISTO`.
-- [ ] La fecha real se guarda aparte de la prevista.
+- [x] Solo se entrega una orden `LISTO`.
+- [x] La fecha real se guarda aparte de la prevista.
 - *Cubre:* FAL-08, RN-30
 
 **HU-27 · Consultar el historial** · 🟡 · S
@@ -626,24 +626,24 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-28 · Agregar repuestos** · 🔴 · M
 *Como técnico, quiero cargar los repuestos usados para descontarlos y cobrarlos.*
-- [ ] Solo se permite en los estados acordados en D-02.
-- [ ] La cantidad es un entero positivo.
-- [ ] Se conserva el precio del momento.
-- [ ] Queda en el historial y en los movimientos de stock.
+- [x] Solo se permite en los estados acordados en D-02.
+- [x] La cantidad es un entero positivo.
+- [x] Se conserva el precio del momento.
+- [x] Queda en el historial y en los movimientos de stock.
 - *Cubre:* BUG-08, RN-37, RN-38, RN-39, RN-41
 
 **HU-29 · Quitar repuestos** · 🔴 · M
 *Como técnico, quiero quitar un repuesto mal cargado para corregir la orden.*
-- [ ] Repone el stock y recalcula el total de forma atómica.
-- [ ] Un repuesto de otra orden devuelve 404.
-- [ ] No se permite en órdenes cerradas.
+- [x] Repone el stock y recalcula el total de forma atómica.
+- [x] Un repuesto de otra orden devuelve 404.
+- [x] No se permite en órdenes cerradas.
 - *Cubre:* BUG-12, FAL-04, RN-42
 
 **HU-30 · Calcular el total automáticamente** · 🔴 · M
 *Como responsable del taller, quiero que el total siempre sea correcto para cobrar bien.*
-- [ ] El total es mano de obra más repuestos y se recalcula ante cualquier cambio.
-- [ ] No se puede enviar un total ni importes negativos.
-- [ ] Los importes evitan errores de redondeo.
+- [x] El total es mano de obra más repuestos y se recalcula ante cualquier cambio.
+- [x] No se puede enviar un total ni importes negativos.
+- [x] Los importes evitan errores de redondeo.
 - *Cubre:* BUG-09, BUG-10, REF-07, REF-18
 
 ### Épica G: Calidad y presentación
@@ -651,14 +651,14 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 **HU-31 · Confiar en los tests** · 🔴 · L
 *Como desarrollador, quiero tests sobre las reglas importantes para cambiar el código sin miedo.*
 - [ ] Hay tests unitarios de entidades y casos de uso, incluidos los errores.
-- [ ] Los e2e recorren el flujo completo contra PostgreSQL.
+- [x] Los e2e recorren el flujo completo contra PostgreSQL.
 - [ ] La cobertura del dominio y la aplicación llega al 80 %.
 - *Cubre:* BUG-29
 
 **HU-32 · Validar cada cambio en CI** · 🔴 · S
 *Como desarrollador, quiero que el CI detecte errores antes de integrar cambios.*
-- [ ] Ejecuta lint sin autocorrección, compilación, tests y e2e.
-- [ ] Las dependencias no tienen vulnerabilidades altas ni críticas conocidas.
+- [x] Ejecuta lint sin autocorrección, compilación, tests y e2e.
+- [x] Las dependencias no tienen vulnerabilidades altas ni críticas conocidas.
 - *Cubre:* BUG-30, BUG-31, BUG-33, BUG-35
 
 **HU-33 · Explorar la API** · 🔴 · S
@@ -712,16 +712,11 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 
 **Una historia está terminada cuando** cumple sus criterios, tiene tests, pasa el CI, respeta las capas y actualiza Swagger y las traducciones.
 
-## 12. Avance
+## 12. Notas de implementación
+
+Qué cambió en la API y por qué. El estado de cada historia, error y regla está en [progreso.md](progreso.md).
 
 ### Etapa 1: entorno reproducible y CI
-
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-01 | ✅ Completa | Migración inicial idéntica al esquema de Neon, Docker Compose, configuración validada y SSL configurable |
-| HU-32 | ✅ Completa | Los 6 checks corren en GitHub en cada pull request |
-
-**Resueltos:** BUG-06, BUG-14, BUG-15, BUG-29, BUG-30, BUG-31, BUG-33 y REF-15. De BUG-35 quedan solo vulnerabilidades moderadas en producción, sin corrección compatible por ahora.
 
 **Decisiones tomadas:**
 
@@ -731,13 +726,6 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 
 ### Seguridad (adelanto de la etapa 3)
 
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-07 | 🟡 Parcial | Faltan los puertos de usuarios, hash y tokens, y el límite de intentos |
-| HU-08 | ✅ Completa | Permisos por rol y por orden asignada |
-
-**Resueltos:** BUG-03 y BUG-11.
-
 - Toda ruta exige sesión, salvo las marcadas con `@Public()`. Hoy la única pública es el login.
 - `@Roles()` limita una ruta por rol: cualquier usuario consulta el inventario, pero solo `ADMIN` lo modifica.
 - Sin sesión se responde 401; sin permiso, 403.
@@ -745,54 +733,20 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 
 ### Etapa 2: cimientos
 
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-03 | ✅ Completa | Transacciones reales y bloqueo de filas, con tests de concurrencia contra PostgreSQL |
-
-**Resueltos:** BUG-01, BUG-02, BUG-21, BUG-28, REF-06 y MEJ-07.
-
 - Los casos de uso usan el puerto `UnitOfWork` y no conocen TypeORM. Los repositorios toman la conexión de la transacción en curso, así que cada operación ocupa una sola.
 - `findByIdForUpdate` bloquea la fila hasta que termina la operación. Siempre se bloquea primero la orden y después los repuestos, para evitar bloqueos cruzados.
 
 ### Máquina de estados (adelanto de la etapa 5)
-
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-21 | ✅ Completa | Solo se permiten las transiciones de la sección 7.1 |
-| HU-25 | 🟡 Parcial | Falta exigir un motivo y conservar qué repuestos se habían usado |
-| HU-26 | 🟡 Parcial | Existe `PATCH /orders/:id/deliver`; falta guardar la fecha real en la orden (hoy queda solo en el historial) |
-| HU-28 | 🟡 Parcial | Se respetan los estados permitidos; falta registrar los repuestos en el historial y en los movimientos de stock |
-
-**Resueltos:** BUG-05, BUG-07, BUG-08 y REF-08.
 
 - `CANCELADO` y `ENTREGADO` ya no se alcanzan con `PATCH /orders/:id`, sino con `/cancel` y `/deliver`.
 - Una orden sin técnico asignado solo la puede modificar un `ADMIN`.
 
 ### Importes y repuestos (adelanto de las etapas 4 y 5)
 
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-29 | ✅ Completa | `DELETE /orders/:id/parts/:orderPartId` repone el stock y recalcula el total |
-| HU-30 | ✅ Completa | El total lo calcula siempre la API |
-| HU-15 | 🟡 Parcial | Se guarda el stock mínimo, incluido el cero. Faltan el detalle, la baja lógica, el 409 por SKU repetido y que la edición no modifique el stock |
-| HU-16 | 🟡 Parcial | Solo se aceptan cantidades enteras positivas. Falta registrar los movimientos |
-
-**Resueltos:** BUG-04, BUG-09, BUG-10, BUG-12, BUG-13, BUG-34 y REF-07.
-
 - Enviar `totalAmount` al crear o editar una orden responde 400.
 - Una orden que ya tenía un total incorrecto se corrige la próxima vez que se edite.
 
 ### Respuestas y errores (completa parte de la etapa 2)
-
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-04 | ✅ Completa | Un solo formato de error, con código estable y mensajes en español e inglés |
-| HU-05 | ✅ Completa | Respuestas propias de la capa HTTP y un solo mapper por entidad |
-| HU-19 | ✅ Completa | `GET /orders/:id` con folio, cliente, técnico, equipo, repuestos e importes |
-| HU-18 | 🟡 Parcial | Se devuelve el folio y un cliente inexistente da 404. Falta registrar el alta y la nota inicial en el historial |
-| HU-20 | 🟡 Parcial | Un estado inexistente da 400 y el número de serie devuelve todos los ingresos. Faltan los filtros combinados y la paginación |
-
-**Resueltos:** BUG-16 a BUG-20, BUG-24, BUG-25, BUG-27, FAL-03, REF-11 a REF-14 y REF-19. **Parciales:** BUG-22 (el DNI repetido da 409; falta validar el email), HU-15 (el SKU repetido da 409) y REF-10 (el dominio ya no importa `HttpStatus`, pero las excepciones conservan su código HTTP).
 
 Formato de error:
 
@@ -815,15 +769,6 @@ Formato de error:
 
 ### Alta, búsqueda y cierre de órdenes (etapa 5)
 
-| Historia | Estado | Detalle |
-|---|---|---|
-| HU-18 | ✅ Completa | El alta y la nota inicial quedan en el historial, en la misma transacción que la orden |
-| HU-20 | ✅ Completa | `GET /orders` con filtros combinables, paginación y orden |
-| HU-26 | ✅ Completa | La fecha real se guarda en `deliveredAt`, aparte de la prevista (`deliveryDate`) |
-| HU-25 | 🟡 Parcial | Se exige un motivo y se guarda en la orden. Falta conservar qué repuestos se habían usado |
-
-**Resueltos:** BUG-26 y FAL-08. **Parcial:** FAL-12 (faltan los listados de clientes e inventario).
-
 Parámetros de `GET /orders`, todos opcionales:
 
 | Parámetro | Valor |
@@ -839,6 +784,26 @@ Parámetros de `GET /orders`, todos opcionales:
 - Reemplaza a `/orders/my-orders`, `/orders/:dni/dni`, `/orders/:serialNumber/serial-number` y `/orders/:status/orders`, que se eliminaron.
 - `PATCH /orders/:id/cancel` recibe `reason`, obligatorio, en lugar de `notes`.
 - **Requiere la migración** `DeliveryAndCancellation`, que agrega `delivered_at` y `cancellation_reason`. Hay que aplicarla antes de usar esta versión: sin ella fallan las consultas de órdenes. En las órdenes ya entregadas, completa la fecha con la del historial, si existe.
+
+### Clientes e inventario (etapa 4)
+
+| Operación | Detalle |
+|---|---|
+| `GET /clients` | Filtra por `name` (parcial, sin distinguir mayúsculas) y `dni` (exacto). Reemplaza a `/clients/name/:name` y `/clients/dni/:dni` |
+| `GET /clients/:id`, `PATCH /clients/:id` | La edición reemplaza a `/clients/id/:id` y ya no obliga a enviar el DNI |
+| `GET /inventory` | Filtra por `search` (SKU o nombre), `lowStock` e `includeInactive`. Reemplaza a `/inventory/low-stock` |
+| `GET /inventory/:id` | Detalle de un repuesto, también si está retirado |
+| `PATCH /inventory/:id/increase` y `/decrease` | Ahora exigen `reason`, de 5 caracteres como mínimo |
+| `PATCH /inventory/:id/deactivate` y `/activate` | Retiran un repuesto del catálogo o lo reincorporan, sin borrarlo |
+| `GET /inventory/movements` | Movimientos por `partId` y `orderId`, del más reciente al más antiguo |
+
+- Los listados responden `{ items, total, page, limit }`, igual que las órdenes.
+- El stock solo cambia mediante `InventoryItem`, que registra un movimiento en cada cambio. El repositorio guarda ambos en la misma transacción, así que no puede haber un cambio sin rastro. Enviar `stock` al editar un repuesto da 400.
+- Cada movimiento guarda tipo, cantidad, saldo, motivo, usuario, fecha y orden. Con `orderId` se ve qué repuestos usó una orden, aunque se haya cancelado.
+- Un repuesto retirado no se puede usar ni ajustar, pero sigue visible en las órdenes que lo usaron y acepta sus devoluciones.
+- Agregar o quitar un repuesto también queda en el historial de la orden.
+- La búsqueda de clientes distingue tildes: `maria` no encuentra a `María`.
+- **Requiere la migración** `StockMovements`. Los cambios de stock anteriores a ella no tienen movimientos.
 
 ### Cómo ejecutarlo
 

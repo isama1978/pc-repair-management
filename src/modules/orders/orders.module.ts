@@ -14,10 +14,8 @@ import { DeliverOrderUseCase } from './application/deliver-order.use-case';
 import { CancelOrderUseCase } from './application/cancel-order.use-case';
 import { OrderPartsRepository } from './domain/order-parts.repository';
 import { TypeOrmOrderPartsRepository } from './infrastructure/persistence/typeorm-order-parts.repository';
-import { InventoryRepository } from '../inventory/domain/inventory.repository';
-import { TypeOrmInventoryRepository } from '../inventory/infrastructure/persistance/typeorm-inventory.repository';
+import { InventoryModule } from '../inventory/inventory.module';
 import { OrderPartOrmEntity } from './infrastructure/persistence/order-part.orm-entity';
-import { InventoryItemOrmEntity } from '../inventory/infrastructure/persistance/inventory-item.orm-entity';
 import { RemovePartFromOrderUseCase } from './application/remove-part-from-order.use-case';
 import { AddPartToOrderUseCase } from './application/add-part-to-order.use-case';
 import { GetOrderUseCase } from './application/get-order.use-case';
@@ -25,11 +23,11 @@ import { FindInventoryItemsByOrderIdUseCase } from './application/find-inventory
 
 @Module({
   imports: [
+    InventoryModule,
     TypeOrmModule.forFeature([
       WorkOrderOrmEntity,
       WorkOrderHistoryOrmEntity,
       OrderPartOrmEntity,
-      InventoryItemOrmEntity,
     ]),
   ],
   controllers: [OrdersController], // REGISTER CONTROLLER HERE
@@ -51,10 +49,6 @@ import { FindInventoryItemsByOrderIdUseCase } from './application/find-inventory
     {
       provide: OrderPartsRepository,
       useClass: TypeOrmOrderPartsRepository,
-    },
-    {
-      provide: InventoryRepository,
-      useClass: TypeOrmInventoryRepository,
     },
   ],
 })

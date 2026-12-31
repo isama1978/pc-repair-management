@@ -1,32 +1,38 @@
-import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
-import { MaxChars } from '../../../../../common/validation/decorators';
+import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { MaxChars, Trim } from '../../../../../common/validation/decorators';
 
 export class CreateClientDto {
+  @Trim()
   @IsString()
   @IsNotEmpty()
   @MaxChars(255)
   fullname: string;
 
+  @Trim()
   @IsString()
   @IsNotEmpty()
   @MaxChars(20)
   phone: string;
 
-  @IsString()
-  @IsNotEmpty()
-  @MaxChars(255)
-  email: string;
-
-  @IsString()
-  @IsNotEmpty()
-  address: string;
-
-  @IsString()
-  @IsOptional()
-  notes: string;
-
+  @Trim()
   @IsString()
   @IsNotEmpty()
   @MaxChars(40)
   dni: string;
+
+  @Trim()
+  @IsEmail()
+  @MaxChars(255)
+  @IsOptional()
+  email?: string | null;
+
+  @Trim()
+  @IsString()
+  @IsOptional()
+  address?: string | null;
+
+  @Trim()
+  @IsString()
+  @IsOptional()
+  notes?: string | null;
 }

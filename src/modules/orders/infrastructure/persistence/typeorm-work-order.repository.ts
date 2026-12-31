@@ -11,7 +11,7 @@ import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-o
 import {
   OrderFilters,
   OrderPage,
-  PageRequest,
+  OrderPageRequest,
   WorkOrderRepository,
 } from '../../domain/work-order.repository';
 import { WorkOrder, WorkOrderStatus } from '../../domain/work-order.entity';
@@ -36,7 +36,10 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
     return this.unitOfWork.manager.getRepository(WorkOrderHistoryOrmEntity);
   }
 
-  async search(filters: OrderFilters, page: PageRequest): Promise<OrderPage> {
+  async search(
+    filters: OrderFilters,
+    page: OrderPageRequest,
+  ): Promise<OrderPage> {
     const { status, technicianId, clientDni, serialNumber } = filters;
     const [orms, total] = await this.typeOrmRepository.findAndCount({
       // TypeORM ignora las condiciones con valor undefined.

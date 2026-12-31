@@ -1,12 +1,18 @@
+import { Page, PageRequest } from '../../common/domain/page';
 import { Client } from './client.entity';
+
+export interface ClientFilters {
+  /** Parte del nombre, sin distinguir mayúsculas. */
+  name?: string;
+  dni?: string;
+}
 
 export abstract class ClientRepository {
   abstract save(client: Client): Promise<Client>;
-  abstract findById(id: string): Promise<Client | null>;
-  abstract findByDni(dni: string): Promise<Client | null>;
-  abstract findAll(): Promise<Client[]>;
   abstract update(client: Client): Promise<void>;
-  // Nuevo método para buscar clientes por nombre
-  abstract searchByName(name: string): Promise<Client[]>;
+  abstract findById(id: string): Promise<Client | null>;
+  abstract search(
+    filters: ClientFilters,
+    page: PageRequest,
+  ): Promise<Page<Client>>;
 }
-export const CLIENT_REPOSITORY = 'CLIENT_REPOSITORY';

@@ -4,6 +4,7 @@
    an external API, or a simple Memory Map.
 */
 
+import { PageRequest } from '../../common/domain/page';
 import { OrderHistory } from './work-order-history.entity';
 import { WorkOrder, WorkOrderStatus } from './work-order.entity';
 
@@ -17,9 +18,7 @@ export interface OrderFilters {
   createdTo?: Date;
 }
 
-export interface PageRequest {
-  page: number;
-  limit: number;
+export interface OrderPageRequest extends PageRequest {
   /** Orden por folio. */
   direction: 'asc' | 'desc';
 }
@@ -36,7 +35,10 @@ export abstract class WorkOrderRepository {
   abstract findById(id: string): Promise<WorkOrder | null>;
   /** Bloquea la orden hasta que termine la transacción. Usar dentro de UnitOfWork. */
   abstract findByIdForUpdate(id: string): Promise<WorkOrder | null>;
-  abstract search(filters: OrderFilters, page: PageRequest): Promise<OrderPage>;
+  abstract search(
+    filters: OrderFilters,
+    page: OrderPageRequest,
+  ): Promise<OrderPage>;
   abstract update(order: WorkOrder): Promise<void>;
   abstract saveHistory(history: OrderHistory): Promise<void>;
   abstract findHistoryByOrderId(orderId: string): Promise<OrderHistory[]>;

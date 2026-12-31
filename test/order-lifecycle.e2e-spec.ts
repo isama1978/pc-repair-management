@@ -107,6 +107,10 @@ describe('Ciclo de vida de una orden (e2e)', () => {
     await dataSource?.query('DELETE FROM repair_orders WHERE client_id = $1', [
       clientId,
     ]);
+    await dataSource?.query(
+      'DELETE FROM stock_movements WHERE part_id IN (SELECT id FROM inventory WHERE id = $1)',
+      [partId],
+    );
     await dataSource?.query('DELETE FROM inventory WHERE id = $1', [partId]);
     await dataSource?.query('DELETE FROM clients WHERE id = $1', [clientId]);
     await dataSource?.query('DELETE FROM users WHERE id = ANY($1)', [userIds]);
@@ -124,7 +128,7 @@ describe('Ciclo de vida de una orden (e2e)', () => {
 
     expect(await statusOf(id)).toBe('ENTREGADO');
     const { body } = await send('get', `/orders/${id}/history`).expect(200);
-    expect(body).toHaveLength(7);
+    expect(body).toHaveLength(8);
     expect(body[0]).toMatchObject({
       previousStatus: 'LISTO',
       newStatus: 'ENTREGADO',

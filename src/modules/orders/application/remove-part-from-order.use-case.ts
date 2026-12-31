@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { UnitOfWork } from '../../common/application/unit-of-work';
 import { Actor } from '../../common/domain/actor';
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
+import { StockMovementType } from '../../inventory/domain/stock-movement';
+import { OrderHistory } from '../domain/work-order-history.entity';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 import { OrderPartNotFoundException } from '../domain/exceptions/order-part-not-found.exception';
 import { OrderPartsRepository } from '../domain/order-parts.repository';
@@ -40,7 +42,11 @@ export class RemovePartFromOrderUseCase {
 
       const item = await this.inventoryRepo.findByIdForUpdate(orderPart.partId);
       if (item) {
-        item.addStock(orderPart.quantity);
+        item.addStock(orderPart.quantity, {
+          type: StockMovementType.ORDER_RETURN,
+          userId: actor.userId,
+          orderId,
+        });
         await this.inventoryRepo.update(item);
       }
       await this.orderPartsRepo.removePart(orderPartId);
@@ -49,6 +55,13 @@ export class RemovePartFromOrderUseCase {
         await this.orderPartsRepo.sumTotalByOrderId(orderId),
       );
       await this.orderRepo.update(order);
+      await this.orderRepo.saveHistory(
+        OrderHistory.fromOrder(orderId, order, {
+          userId: actor.userId,
+          previousStatus: order.status,
+          notes: `Repuesto quitado: ${item?.nameKey ?? orderPart.partId} × ${orderPart.quantity}`,
+        }),
+      );
     });
   }
 }

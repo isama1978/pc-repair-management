@@ -1,6 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsDate,
   IsEnum,
   isISO8601,
@@ -30,6 +31,15 @@ export const IsOneOf = (values: Record<string, string>) =>
 export const Trim = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
+  );
+
+/** En una URL todo es texto: convierte "true" y "false". */
+export const IsBooleanText = () =>
+  applyDecorators(
+    Transform(({ value }: { value: unknown }) =>
+      value === 'true' ? true : value === 'false' ? false : value,
+    ),
+    IsBoolean(),
   );
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;

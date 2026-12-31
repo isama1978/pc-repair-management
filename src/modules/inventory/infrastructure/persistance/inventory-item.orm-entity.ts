@@ -36,6 +36,9 @@ export class InventoryItemOrmEntity {
   @Column({ name: 'min_stock_alert', default: 2 })
   minStockAlert: number;
 
+  @Column({ name: 'is_active', default: true })
+  isActive: boolean;
+
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 }
