@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
 import { OrderPartsRepository } from '../../domain/order-parts.repository';
 import { OrderPart } from '../../domain/order-part.entity';
 import { OrderPartOrmEntity } from './order-part.orm-entity';
 
 @Injectable()
 export class TypeOrmOrderPartsRepository implements OrderPartsRepository {
-  constructor(
-    @InjectRepository(OrderPartOrmEntity)
-    private readonly repository: Repository<OrderPartOrmEntity>,
-  ) {}
+  constructor(private readonly unitOfWork: TypeOrmUnitOfWork) {}
+
+  private get repository() {
+    return this.unitOfWork.manager.getRepository(OrderPartOrmEntity);
+  }
 
   async addPart(orderPart: OrderPart): Promise<void> {
     const ormEntity = this.repository.create({

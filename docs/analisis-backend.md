@@ -741,6 +741,18 @@ Los tests de HU-31 se escriben junto con cada historia; la etapa 6 completa lo q
 - `@Roles()` limita una ruta por rol: cualquier usuario consulta el inventario, pero solo `ADMIN` lo modifica.
 - Sin sesión se responde 401; sin permiso, 403.
 
+### Etapa 2: cimientos
+
+| Historia | Estado | Detalle |
+|---|---|---|
+| HU-03 | ✅ Completa | Transacciones reales y bloqueo de filas, con tests de concurrencia contra PostgreSQL |
+
+**Resueltos:** BUG-01, BUG-02, BUG-21, BUG-28, REF-06 y MEJ-07.
+
+- Los casos de uso usan el puerto `UnitOfWork` y no conocen TypeORM. Los repositorios toman la conexión de la transacción en curso, así que cada operación ocupa una sola.
+- `findByIdForUpdate` bloquea la fila hasta que termina la operación. Siempre se bloquea primero la orden y después los repuestos, para evitar bloqueos cruzados.
+- `RemovePartFromOrderUseCase` sigue sin transacción: no tiene ruta y se reescribirá en HU-29.
+
 ### Cómo ejecutarlo
 
 ```bash

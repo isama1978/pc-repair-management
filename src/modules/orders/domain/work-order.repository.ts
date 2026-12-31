@@ -10,6 +10,8 @@ import { WorkOrder } from './work-order.entity';
 export abstract class WorkOrderRepository {
   abstract save(order: WorkOrder): Promise<WorkOrder>;
   abstract findById(id: string): Promise<WorkOrder | null>;
+  /** Bloquea la orden hasta que termine la transacción. Usar dentro de UnitOfWork. */
+  abstract findByIdForUpdate(id: string): Promise<WorkOrder | null>;
   abstract findAll(): Promise<WorkOrder[]>;
   abstract update(order: WorkOrder): Promise<void>;
   abstract findByTechnician(technicianId: string): Promise<WorkOrder[]>;

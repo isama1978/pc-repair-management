@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { WorkOrderRepository } from 'src/modules/orders/domain/work-order.repository';
 import { InventoryRepository } from '../../inventory/domain/inventory.repository';
 import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
-import { DataSource } from 'typeorm';
+import { UnitOfWork } from '../../common/application/unit-of-work';
 import { WorkOrderStatus } from 'src/modules/orders/domain/work-order.entity';
 import { OrderHistory } from '../domain/work-order-history.entity';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
@@ -10,16 +10,16 @@ import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exc
 @Injectable()
 export class CancelOrderUseCase {
   constructor(
-    private readonly dataSource: DataSource,
+    private readonly unitOfWork: UnitOfWork,
     private readonly orderRepo: WorkOrderRepository,
     private readonly inventoryRepo: InventoryRepository,
     private readonly orderPartsRepo: OrderPartsRepository,
   ) {}
 
   async execute(orderId: string, technicianId: string, notes?: string) {
-    return await this.dataSource.transaction(async (manager) => {
+    return await this.unitOfWork.run(async () => {
       // 1. Validar la orden
-      const order = await this.orderRepo.findById(orderId);
+      const order = await this.orderRepo.findByIdForUpdate(orderId);
       if (!order) throw new OrderNotFoundException(orderId);
 
       const oldStatus = order.status; // 👈 Guardamos el estado previo para el historial
@@ -29,8 +29,10 @@ export class CancelOrderUseCase {
 
       // 2 y 3. Devolución de repuestos (Tu lógica actual)
       const assignedParts = await this.orderPartsRepo.findByOrderId(orderId);
+      // Orden fijo: dos cancelaciones con los mismos repuestos no se bloquean entre sí.
+      assignedParts.sort((a, b) => a.partId.localeCompare(b.partId));
       for (const assigned of assignedParts) {
-        const inventoryItem = await this.inventoryRepo.findById(
+        const inventoryItem = await this.inventoryRepo.findByIdForUpdate(
           assigned.partId,
         );
         if (inventoryItem) {

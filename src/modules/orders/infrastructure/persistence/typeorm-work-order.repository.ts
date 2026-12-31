@@ -4,8 +4,7 @@
 */
 
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
 import { WorkOrderRepository } from '../../domain/work-order.repository';
 import { WorkOrder, WorkOrderStatus } from '../../domain/work-order.entity';
 import { WorkOrderOrmEntity } from './work-order.orm-entity';
@@ -15,16 +14,17 @@ import { InvalidDomainValueException } from '../../../common/domain/exceptions/I
 
 @Injectable()
 export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
-  constructor(
-    @InjectRepository(WorkOrderOrmEntity)
-    private readonly typeOrmRepository: Repository<WorkOrderOrmEntity>,
-    @InjectRepository(WorkOrderHistoryOrmEntity)
-    private readonly typeOrmHistoryRepository: Repository<WorkOrderHistoryOrmEntity>,
-  ) {
+  constructor(private readonly unitOfWork: TypeOrmUnitOfWork) {
     super();
   }
 
-  // Dentro de TypeOrmWorkOrderRepository
+  private get typeOrmRepository() {
+    return this.unitOfWork.manager.getRepository(WorkOrderOrmEntity);
+  }
+
+  private get typeOrmHistoryRepository() {
+    return this.unitOfWork.manager.getRepository(WorkOrderHistoryOrmEntity);
+  }
 
   async findByClientDni(dni: string): Promise<WorkOrder[]> {
     const orms = await this.typeOrmRepository.find({
@@ -91,7 +91,21 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
   }
 
   async findById(id: string): Promise<WorkOrder | null> {
-    const ormEntity = await this.typeOrmRepository.findOne({ where: { id } });
+    return this.findOneById(id, false);
+  }
+
+  async findByIdForUpdate(id: string): Promise<WorkOrder | null> {
+    return this.findOneById(id, true);
+  }
+
+  private async findOneById(
+    id: string,
+    lock: boolean,
+  ): Promise<WorkOrder | null> {
+    const ormEntity = await this.typeOrmRepository.findOne({
+      where: { id },
+      ...(lock && { lock: { mode: 'pessimistic_write' as const } }),
+    });
 
     if (!ormEntity) return null;
 
