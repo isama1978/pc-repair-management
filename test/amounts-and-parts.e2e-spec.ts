@@ -112,6 +112,10 @@ describe('Importes y repuestos (e2e)', () => {
     await dataSource?.query('DELETE FROM repair_orders WHERE client_id = $1', [
       clientId,
     ]);
+    await dataSource?.query(
+      'DELETE FROM stock_movements WHERE part_id IN (SELECT id FROM inventory WHERE sku LIKE $1)',
+      [`${run}%`],
+    );
     await dataSource?.query('DELETE FROM inventory WHERE sku LIKE $1', [
       `${run}%`,
     ]);
@@ -234,6 +238,7 @@ describe('Importes y repuestos (e2e)', () => {
         for (const action of ['increase', 'decrease']) {
           await send('patch', `/inventory/${partId}/${action}`, {
             quantity,
+            reason: 'prueba',
           }).expect(400);
         }
         await send('post', `/orders/${id}/parts`, { partId, quantity }).expect(

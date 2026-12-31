@@ -5,6 +5,8 @@ import { InventoryRepository } from '../../inventory/domain/inventory.repository
 import { OrderPartsRepository } from 'src/modules/orders/domain/order-parts.repository';
 import { OrderPart } from 'src/modules/orders/domain/order-part.entity';
 import { Actor } from '../../common/domain/actor';
+import { StockMovementType } from '../../inventory/domain/stock-movement';
+import { OrderHistory } from '../domain/work-order-history.entity';
 import { OrderNotFoundException } from '../domain/exceptions/order-not-found.exception';
 import { InventoryItemNotFoundException } from '../../inventory/domain/exceptions/inventory-item-not-found.exception';
 
@@ -47,7 +49,11 @@ export class AddPartToOrderUseCase {
       }
 
       // 2. Lógica de dominio: valida la cantidad y descuenta el stock
-      part.decreaseStock(quantity);
+      part.decreaseStock(quantity, {
+        type: StockMovementType.ORDER_USE,
+        userId: actor.userId,
+        orderId,
+      });
 
       // 3. Persistencia: Registrar la parte en la orden
       const snapshotPrice = part.unitPrice;
@@ -71,6 +77,13 @@ export class AddPartToOrderUseCase {
 
       // 6. Persistencia: Actualizar la orden con el nuevo monto
       await this.orderRepo.update(order);
+      await this.orderRepo.saveHistory(
+        OrderHistory.fromOrder(orderId, order, {
+          userId: actor.userId,
+          previousStatus: order.status,
+          notes: `Repuesto agregado: ${part.nameKey} × ${quantity}`,
+        }),
+      );
     });
   }
 }

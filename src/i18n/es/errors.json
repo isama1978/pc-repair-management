@@ -30,6 +30,12 @@
   "QUANTITY_MUST_BE_GREATER_THAN_ZERO": "La cantidad debe ser un número entero mayor a cero.",
   "INSUFFICIENT_STOCK": "Stock insuficiente para el SKU {sku}. Requerido: {requested}, Disponible: {current}",
 
+  "ITEM_INACTIVE": "El repuesto {sku} está retirado del catálogo.",
+  "STOCK_REASON_REQUIRED": "Hay que indicar el motivo del ajuste de stock.",
+  "CLIENT_NAME_REQUIRED": "El nombre del cliente es obligatorio.",
+  "CLIENT_PHONE_REQUIRED": "El teléfono del cliente es obligatorio.",
+  "CLIENT_DNI_REQUIRED": "El DNI del cliente es obligatorio.",
+
   "INVALID_STATUS_TRANSITION": "La orden no puede pasar de {from} a {to}.",
   "CANNOT_UPDATE_CANCELLED_ORDER": "Esta orden está cancelada y no puede modificarse.",
   "CANCELLATION_REASON_REQUIRED": "Hay que indicar el motivo de la cancelación.",

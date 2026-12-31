@@ -1,13 +1,20 @@
-// src/modules/inventory/infrastructure/persistence/typeorm-inventory.repository.ts
-
 import { Injectable } from '@nestjs/common';
-import { InventoryItemOrmEntity } from './inventory-item.orm-entity';
-import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
-import { InventoryItem } from '../../domain/inventory-item.entity';
-import { InventoryRepository } from '../../domain/inventory.repository';
-import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
-import { SkuAlreadyExistsException } from '../../domain/exceptions/sku-already-exists.exception';
+import { FindOptionsWhere, Raw } from 'typeorm';
 import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
+import { Page, PageRequest } from '../../../common/domain/page';
+import { contains } from '../../../common/infrastructure/contains';
+import { isUniqueViolation } from '../../../common/infrastructure/postgres-errors';
+import { TypeOrmUnitOfWork } from '../../../common/infrastructure/typeorm-unit-of-work';
+import { SkuAlreadyExistsException } from '../../domain/exceptions/sku-already-exists.exception';
+import { InventoryItem } from '../../domain/inventory-item.entity';
+import {
+  InventoryFilters,
+  InventoryRepository,
+  MovementFilters,
+} from '../../domain/inventory.repository';
+import { RecordedStockMovement } from '../../domain/stock-movement';
+import { InventoryItemOrmEntity } from './inventory-item.orm-entity';
+import { StockMovementOrmEntity } from './stock-movement.orm-entity';
 
 @Injectable()
 export class TypeOrmInventoryRepository implements InventoryRepository {
@@ -17,14 +24,8 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
     return this.unitOfWork.manager.getRepository(InventoryItemOrmEntity);
   }
 
-  async findBySku(sku: string): Promise<InventoryItem | null> {
-    const orm = await this.repository.findOne({ where: { sku } });
-    return orm ? this.toDomain(orm) : null;
-  }
-
-  async findAll(): Promise<InventoryItem[]> {
-    const orms = await this.repository.find({ order: { sku: 'ASC' } });
-    return orms.map(this.toDomain.bind(this));
+  private get movementRepository() {
+    return this.unitOfWork.manager.getRepository(StockMovementOrmEntity);
   }
 
   async findById(id: string): Promise<InventoryItem | null> {
@@ -40,8 +41,35 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
     return orm ? this.toDomain(orm) : null;
   }
 
-  async delete(id: string): Promise<void> {
-    await this.repository.delete(id);
+  async search(
+    { search, lowStock, includeInactive }: InventoryFilters,
+    { page, limit }: PageRequest,
+  ): Promise<Page<InventoryItem>> {
+    const common: FindOptionsWhere<InventoryItemOrmEntity> = {
+      ...(!includeInactive && { isActive: true }),
+      // Misma regla que InventoryItem.isLowStock()
+      ...(lowStock && { stock: Raw((stock) => `${stock} <= min_stock_alert`) }),
+    };
+    const [orms, total] = await this.repository.findAndCount({
+      where: search
+        ? [
+            { ...common, sku: contains(search) },
+            { ...common, nameKey: contains(search) },
+          ]
+        : common,
+      order: { sku: 'ASC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return { items: orms.map((orm) => this.toDomain(orm)), total };
+  }
+
+  async save(item: InventoryItem): Promise<InventoryItem> {
+    const saved = await this.repository
+      .save(this.repository.create(this.toColumns(item)))
+      .catch(this.translateError(item.sku));
+    await this.saveMovements(saved.id, item);
+    return this.toDomain(saved);
   }
 
   async update(item: InventoryItem): Promise<void> {
@@ -49,50 +77,33 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
       throw new InvalidDomainValueException('CANNOT_UPDATE_ITEM_WITHOUT_ID');
     }
     await this.repository
-      .update(item.id, {
-        sku: item.sku,
-        nameKey: item.nameKey,
-        category: item.category,
-        stock: item.stock,
-        unitPrice: item.unitPrice,
-        minStockAlert: item.minStockAlert,
-        updatedAt: item.updatedAt,
-      })
+      .update(item.id, { ...this.toColumns(item), updatedAt: item.updatedAt })
       .catch(this.translateError(item.sku));
+    await this.saveMovements(item.id, item);
   }
 
-  async findByOrderId(id: string): Promise<InventoryItem[]> {
-    const orms = await this.repository.find({ where: { id } });
-    return orms.map(this.toDomain.bind(this));
-  }
-
-  async findLowStock(): Promise<InventoryItem[]> {
-    const orms = await this.repository
-      .createQueryBuilder('inventory')
-      .where('inventory.stock <= inventory.minStockAlert')
-      .orderBy('inventory.sku')
-      .getMany();
-
-    return orms.map((orm) => this.toDomain(orm));
-  }
-
-  async deleteByOrderId(id: string): Promise<void> {
-    await this.repository.delete({ id });
-  }
-
-  async save(item: InventoryItem): Promise<InventoryItem> {
-    const orm = this.repository.create({
-      sku: item.sku,
-      nameKey: item.nameKey,
-      category: item.category,
-      unitPrice: item.unitPrice,
-      stock: item.stock,
-      minStockAlert: item.minStockAlert,
+  async searchMovements(
+    { partId, orderId }: MovementFilters,
+    { page, limit }: PageRequest,
+  ): Promise<Page<RecordedStockMovement>> {
+    const [orms, total] = await this.movementRepository.findAndCount({
+      where: { partId, orderId },
+      relations: ['user'],
+      order: { createdAt: 'DESC', id: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
     });
-    const saved = await this.repository
-      .save(orm)
-      .catch(this.translateError(item.sku));
-    return this.toDomain(saved);
+    return { items: orms.map((orm) => this.toMovement(orm)), total };
+  }
+
+  private async saveMovements(
+    partId: string,
+    item: InventoryItem,
+  ): Promise<void> {
+    if (!item.newMovements.length) return;
+    await this.movementRepository.insert(
+      item.newMovements.map((movement) => ({ ...movement, partId })),
+    );
   }
 
   /** El SKU repetido lo detecta la base: así no hay carrera entre dos altas. */
@@ -100,6 +111,18 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
     return (error: unknown): never => {
       if (isUniqueViolation(error)) throw new SkuAlreadyExistsException(sku);
       throw error;
+    };
+  }
+
+  private toColumns(item: InventoryItem) {
+    return {
+      sku: item.sku,
+      nameKey: item.nameKey,
+      category: item.category,
+      stock: item.stock,
+      unitPrice: item.unitPrice,
+      minStockAlert: item.minStockAlert,
+      isActive: item.isActive,
     };
   }
 
@@ -112,7 +135,24 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
       stock: orm.stock,
       unitPrice: orm.unitPrice,
       minStockAlert: orm.minStockAlert,
+      isActive: orm.isActive,
       updatedAt: orm.updatedAt,
     });
+  }
+
+  private toMovement(orm: StockMovementOrmEntity): RecordedStockMovement {
+    return {
+      id: orm.id,
+      partId: orm.partId,
+      type: orm.type,
+      quantity: orm.quantity,
+      stockAfter: orm.stockAfter,
+      reason: orm.reason ?? undefined,
+      orderId: orm.orderId ?? undefined,
+      user: orm.user
+        ? { id: orm.user.id, fullName: orm.user.fullName }
+        : undefined,
+      createdAt: orm.createdAt,
+    };
   }
 }

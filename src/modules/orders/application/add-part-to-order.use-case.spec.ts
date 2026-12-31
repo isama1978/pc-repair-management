@@ -31,9 +31,9 @@ describe('AddPartToOrderUseCase', () => {
       findByIdForUpdate: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
+      saveHistory: jest.fn(),
     };
     const mockInventoryRepo = {
-      findBySku: jest.fn(),
       save: jest.fn(),
       findByIdForUpdate: jest.fn(),
       update: jest.fn(),

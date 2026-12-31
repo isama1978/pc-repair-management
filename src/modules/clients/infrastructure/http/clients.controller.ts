@@ -1,51 +1,53 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ParseIdPipe } from '../../../../common/validation/pipes';
 import { CreateClientUseCase } from '../../application/create-client.use-case';
-import { FindClientByDniUseCase } from '../../application/find-client-by-dni.use-case';
-import { FindClientByNameUseCase } from '../../application/find-client-by-name.use-case';
+import { QueryClientsUseCase } from '../../application/query-clients.use-case';
 import { UpdateClientUseCase } from '../../application/update-client.use-case';
 import { CreateClientDto } from './dto/create-client-dto';
+import { SearchClientsDto } from './dto/search-clients.dto';
 import { UpdateClientDto } from './dto/update-client-dto';
 import { toClientResponse } from './responses/client.response';
 
 @Controller('clients')
 export class ClientController {
   constructor(
-    private readonly createClientUseCase: CreateClientUseCase,
-    private readonly findClientByDniUseCase: FindClientByDniUseCase,
-    private readonly findClientByNameUseCase: FindClientByNameUseCase,
-    private readonly updateClientUseCase: UpdateClientUseCase,
+    private readonly queryClients: QueryClientsUseCase,
+    private readonly createClient: CreateClientUseCase,
+    private readonly updateClient: UpdateClientUseCase,
   ) {}
+
+  @Get()
+  async search(@Query() { name, dni, page, limit }: SearchClientsDto) {
+    const { items, total } = await this.queryClients.search(
+      { name, dni },
+      { page, limit },
+    );
+    return { items: items.map(toClientResponse), total, page, limit };
+  }
+
+  @Get(':id')
+  async findOne(@Param('id', ParseIdPipe) id: string) {
+    return toClientResponse(await this.queryClients.findById(id));
+  }
 
   @Post()
   async create(@Body() dto: CreateClientDto) {
-    const client = await this.createClientUseCase.execute(
-      dto.fullname,
-      dto.phone,
-      dto.email,
-      dto.address,
-      dto.notes,
-      dto.dni,
-    );
-    return toClientResponse(client);
+    return toClientResponse(await this.createClient.execute(dto));
   }
 
-  @Get('dni/:dni')
-  async findByDni(@Param('dni') dni: string) {
-    return toClientResponse(await this.findClientByDniUseCase.execute(dni));
-  }
-
-  @Get('name/:name')
-  async searchByName(@Param('name') name: string) {
-    const clients = await this.findClientByNameUseCase.execute(name);
-    return clients.map(toClientResponse);
-  }
-
-  @Patch('id/:id')
-  async updateById(
+  @Patch(':id')
+  async update(
     @Param('id', ParseIdPipe) id: string,
     @Body() dto: UpdateClientDto,
   ) {
-    return toClientResponse(await this.updateClientUseCase.execute(id, dto));
+    return toClientResponse(await this.updateClient.execute(id, dto));
   }
 }

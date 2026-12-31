@@ -53,6 +53,10 @@ describe('API (e2e)', () => {
     await dataSource?.query('DELETE FROM users WHERE email = ANY($1)', [
       Object.values(emails),
     ]);
+    await dataSource?.query(
+      'DELETE FROM stock_movements WHERE part_id IN (SELECT id FROM inventory WHERE sku LIKE $1)',
+      [`E2E-${run}%`],
+    );
     await dataSource?.query('DELETE FROM inventory WHERE sku LIKE $1', [
       `E2E-${run}%`,
     ]);
@@ -99,17 +103,20 @@ describe('API (e2e)', () => {
       ['patch', `/inventory/${id}`],
       ['patch', `/inventory/${id}/increase`],
       ['patch', `/inventory/${id}/decrease`],
+      ['patch', `/inventory/${id}/deactivate`],
+      ['patch', `/inventory/${id}/activate`],
     ];
     const reads: [Method, string][] = [
       ['get', '/inventory'],
-      ['get', '/inventory/low-stock'],
+      ['get', '/inventory?lowStock=true'],
+      ['get', '/inventory/movements'],
+      ['get', '/clients'],
       ['get', '/orders'],
     ];
 
     it.each([
       ...reads,
       ...inventoryWrites,
-      ['get', '/clients/dni/1'],
       ['post', '/clients'],
       ['post', '/orders'],
       ['patch', `/orders/${id}`],
@@ -152,10 +159,10 @@ describe('API (e2e)', () => {
         .send({ unitPrice: 20 })
         .expect(200);
       await call('patch', `/inventory/${item.id}/increase`, 'ADMIN')
-        .send({ quantity: 3 })
+        .send({ quantity: 3, reason: 'compra' })
         .expect(200);
       await call('patch', `/inventory/${item.id}/decrease`, 'ADMIN')
-        .send({ quantity: 1 })
+        .send({ quantity: 1, reason: 'rotura' })
         .expect(200);
 
       expect(

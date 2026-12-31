@@ -5,6 +5,7 @@
   "isUuid": "Must be a valid identifier.",
   "isInt": "Must be a whole number.",
   "isNumber": "Must be a number with up to 2 decimal places.",
+  "isBoolean": "Must be true or false.",
   "isDate": "Must be a valid ISO 8601 date, for example 2026-03-15.",
   "isEnum": "Must be one of these values: {values}.",
   "min": "Must be {min} or more.",

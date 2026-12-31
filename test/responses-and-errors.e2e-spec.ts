@@ -100,6 +100,10 @@ describe('Respuestas y errores (e2e)', () => {
     await dataSource?.query('DELETE FROM repair_orders WHERE client_id = $1', [
       clientId,
     ]);
+    await dataSource?.query(
+      'DELETE FROM stock_movements WHERE part_id IN (SELECT id FROM inventory WHERE sku LIKE $1)',
+      [`${run}%`],
+    );
     await dataSource?.query('DELETE FROM inventory WHERE sku LIKE $1', [
       `${run}%`,
     ]);
@@ -215,20 +219,31 @@ describe('Respuestas y errores (e2e)', () => {
       ...itemData(sku),
       minStockAlert: 2,
       isLowStock: false,
+      isActive: true,
       updatedAt: expect.any(String),
     });
     const fields = Object.keys(created.body);
     const url = `/inventory/${created.body.id}`;
     for (const response of [
       await send('patch', url, { unitPrice: 20 }).expect(200),
-      await send('patch', `${url}/increase`, { quantity: 1 }).expect(200),
-      await send('patch', `${url}/decrease`, { quantity: 5 }).expect(200),
+      await send('patch', `${url}/increase`, {
+        quantity: 1,
+        reason: 'prueba',
+      }).expect(200),
+      await send('patch', `${url}/decrease`, {
+        quantity: 5,
+        reason: 'prueba',
+      }).expect(200),
     ]) {
       expect(Object.keys(response.body)).toEqual(fields);
     }
-    for (const list of ['/inventory', '/inventory/low-stock']) {
+    for (const list of [
+      `/inventory?search=${sku}`,
+      `/inventory?search=${sku}&lowStock=true`,
+    ]) {
       const { body } = await send('get', list).expect(200);
-      expect(body.find((item: any) => item.sku === sku)).toMatchObject({
+      expect(body.items).toHaveLength(1);
+      expect(body.items[0]).toMatchObject({
         stock: 1,
         unitPrice: 20,
         isLowStock: true,
@@ -242,20 +257,19 @@ describe('Respuestas y errores (e2e)', () => {
       ...clientData(dni),
       notes: null,
     });
-    const found = await send('get', `/clients/dni/${dni}`).expect(200);
+    const found = await send('get', `/clients/${client.body.id}`).expect(200);
     expect(found.body).toEqual(client.body);
-    const edited = await send('patch', `/clients/id/${client.body.id}`, {
-      dni,
+    const edited = await send('patch', `/clients/${client.body.id}`, {
       phone: '456',
     }).expect(200);
     expect(edited.body).toEqual({ ...client.body, phone: '456' });
   });
 
   it('una búsqueda de clientes sin resultados devuelve una lista vacía', async () => {
-    const { body } = await send('get', `/clients/name/${run}-nadie`).expect(
+    const { body } = await send('get', `/clients?name=${run}-nadie`).expect(
       200,
     );
-    expect(body).toEqual([]);
+    expect(body).toEqual({ items: [], total: 0, page: 1, limit: 20 });
   });
 
   describe('errores', () => {
@@ -295,7 +309,7 @@ describe('Respuestas y errores (e2e)', () => {
         'repuesto inexistente',
         'patch',
         `/inventory/${UNKNOWN_ID}`,
-        { stock: 1 },
+        { unitPrice: 1 },
         404,
         'ITEM_NOT_FOUND',
       ],
@@ -303,7 +317,7 @@ describe('Respuestas y errores (e2e)', () => {
         'ingreso de un repuesto inexistente',
         'patch',
         `/inventory/${UNKNOWN_ID}/increase`,
-        { quantity: 1 },
+        { quantity: 1, reason: 'prueba' },
         404,
         'ITEM_NOT_FOUND',
       ],
@@ -311,14 +325,14 @@ describe('Respuestas y errores (e2e)', () => {
         'egreso de un repuesto inexistente',
         'patch',
         `/inventory/${UNKNOWN_ID}/decrease`,
-        { quantity: 1 },
+        { quantity: 1, reason: 'prueba' },
         404,
         'ITEM_NOT_FOUND',
       ],
       [
-        'DNI inexistente',
+        'cliente inexistente al consultar',
         'get',
-        '/clients/dni/nadie',
+        `/clients/${UNKNOWN_ID}`,
         undefined,
         404,
         'CLIENT_NOT_FOUND',
@@ -326,7 +340,7 @@ describe('Respuestas y errores (e2e)', () => {
       [
         'cliente inexistente',
         'patch',
-        `/clients/id/${UNKNOWN_ID}`,
+        `/clients/${UNKNOWN_ID}`,
         { dni: '1' },
         404,
         'CLIENT_NOT_FOUND',
@@ -358,7 +372,7 @@ describe('Respuestas y errores (e2e)', () => {
       [
         'id de cliente inválido',
         'patch',
-        '/clients/id/123',
+        '/clients/123',
         { dni: '1' },
         400,
         'INVALID_ID',
@@ -416,7 +430,7 @@ describe('Respuestas y errores (e2e)', () => {
         '/clients',
         clientData(`${run}-edit`),
       ).expect(201);
-      await send('patch', `/clients/id/${client.body.id}`, {
+      await send('patch', `/clients/${client.body.id}`, {
         dni: run,
       }).expect(409);
 

@@ -1,7 +1,7 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import { CreateInventoryItemDto } from './create-inventory-item.dto';
 
-/** Mismas reglas que al crear, con todos los campos opcionales. */
+/** El stock no se edita: cambia con ingresos, egresos y órdenes. */
 export class UpdateInventoryItemDto extends PartialType(
-  CreateInventoryItemDto,
+  OmitType(CreateInventoryItemDto, ['stock']),
 ) {}

@@ -9,5 +9,6 @@ export const toInventoryItemResponse = (item: InventoryItem) => ({
   unitPrice: item.unitPrice,
   minStockAlert: item.minStockAlert,
   isLowStock: item.isLowStock(),
+  isActive: item.isActive,
   updatedAt: item.updatedAt,
 });

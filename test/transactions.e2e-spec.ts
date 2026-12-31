@@ -95,6 +95,10 @@ describe('Transacciones y concurrencia (e2e)', () => {
     await dataSource?.query('DELETE FROM repair_orders WHERE client_id = $1', [
       clientId,
     ]);
+    await dataSource?.query(
+      'DELETE FROM stock_movements WHERE part_id IN (SELECT id FROM inventory WHERE id = $1)',
+      [partId],
+    );
     await dataSource?.query('DELETE FROM inventory WHERE id = $1', [partId]);
     await dataSource?.query('DELETE FROM clients WHERE id = $1', [clientId]);
     await dataSource?.query('DELETE FROM users WHERE id = $1', [userId]);
@@ -154,17 +158,23 @@ describe('Transacciones y concurrencia (e2e)', () => {
       status: 'CANCELADO',
       stock: 10,
       parts: 0,
-      history: 1,
+      history: 2, // el repuesto agregado y la cancelación
     });
   });
 
   it('los ajustes manuales simultáneos no se pisan', async () => {
     const responses = await Promise.all([
       ...Array.from({ length: 5 }, () =>
-        send('patch', `/inventory/${partId}/increase`, { quantity: 2 }),
+        send('patch', `/inventory/${partId}/increase`, {
+          quantity: 2,
+          reason: 'compra',
+        }),
       ),
       ...Array.from({ length: 5 }, () =>
-        send('patch', `/inventory/${partId}/decrease`, { quantity: 1 }),
+        send('patch', `/inventory/${partId}/decrease`, {
+          quantity: 1,
+          reason: 'rotura',
+        }),
       ),
     ]);
 

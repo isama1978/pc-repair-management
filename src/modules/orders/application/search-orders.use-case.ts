@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   OrderFilters,
   OrderPage,
-  PageRequest,
+  OrderPageRequest,
   WorkOrderRepository,
 } from '../domain/work-order.repository';
 
@@ -10,7 +10,10 @@ import {
 export class SearchOrdersUseCase {
   constructor(private readonly repository: WorkOrderRepository) {}
 
-  async execute(filters: OrderFilters, page: PageRequest): Promise<OrderPage> {
+  async execute(
+    filters: OrderFilters,
+    page: OrderPageRequest,
+  ): Promise<OrderPage> {
     return this.repository.search(filters, page);
   }
 }

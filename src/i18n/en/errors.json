@@ -30,6 +30,12 @@
   "QUANTITY_MUST_BE_GREATER_THAN_ZERO": "The quantity must be a whole number greater than zero.",
   "INSUFFICIENT_STOCK": "Insufficient stock for SKU {sku}. Requested: {requested}, Available: {current}",
 
+  "ITEM_INACTIVE": "Item {sku} has been retired from the catalog.",
+  "STOCK_REASON_REQUIRED": "A reason is required to adjust the stock.",
+  "CLIENT_NAME_REQUIRED": "The client name is required.",
+  "CLIENT_PHONE_REQUIRED": "The client phone number is required.",
+  "CLIENT_DNI_REQUIRED": "The client DNI is required.",
+
   "INVALID_STATUS_TRANSITION": "The order cannot go from {from} to {to}.",
   "CANNOT_UPDATE_CANCELLED_ORDER": "This order is cancelled and cannot be modified.",
   "CANCELLATION_REASON_REQUIRED": "A cancellation reason is required.",
