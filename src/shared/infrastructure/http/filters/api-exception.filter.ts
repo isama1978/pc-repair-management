@@ -13,6 +13,7 @@ import {
 } from '../../../domain/exceptions/domain.exception';
 import { isInvalidDataError } from '../../persistence/postgres-errors';
 import { ErrorResponse } from '../docs/error.response';
+import { REQUEST_ID_HEADER } from '../request-log';
 import {
   InvalidField,
   ValidationException,
@@ -39,6 +40,7 @@ const CODE_BY_STATUS: Record<number, string> = {
   403: 'FORBIDDEN',
   404: 'ROUTE_NOT_FOUND',
   413: 'PAYLOAD_TOO_LARGE',
+  503: 'SERVICE_UNAVAILABLE',
 };
 
 @Catch()
@@ -50,7 +52,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const lang = this.resolveLanguage(host, http.getRequest<Request>());
-    const { statusCode, code, args, fields = [] } = this.describe(exception);
+    const response = http.getResponse<Response>();
+    const requestId = response.getHeader(REQUEST_ID_HEADER);
+    const {
+      statusCode,
+      code,
+      args,
+      fields = [],
+    } = this.describe(exception, requestId);
 
     const body: ErrorResponse = {
       statusCode,
@@ -59,10 +68,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
       details: fields.map((field) => this.translateField(field, lang)),
       timestamp: new Date().toISOString(),
     };
-    http.getResponse<Response>().status(statusCode).json(body);
+    response.status(statusCode).json(body);
   }
 
-  private describe(exception: unknown): ErrorInfo {
+  private describe(exception: unknown, requestId: unknown): ErrorInfo {
     if (exception instanceof ValidationException) {
       return {
         statusCode: 400,
@@ -76,7 +85,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
     if (isInvalidDataError(exception)) {
       // Un valor que pasó la validación pero no entra en su columna.
-      this.logger.warn(exception.message);
+      this.logger.warn({ requestId, error: exception.message });
       return { statusCode: 400, code: 'INVALID_DATA' };
     }
 
@@ -87,16 +96,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
         : (exception as { statusCode?: unknown } | null)?.statusCode;
     if (
       typeof statusCode === 'number' &&
-      statusCode >= 400 &&
-      statusCode < 500
+      ((statusCode >= 400 && statusCode < 500) || statusCode in CODE_BY_STATUS)
     ) {
       return { statusCode, code: CODE_BY_STATUS[statusCode] ?? 'BAD_REQUEST' };
     }
 
     // Error interno: el detalle queda en el log y nunca se responde.
-    this.logger.error(
-      exception instanceof Error ? exception.stack : String(exception),
-    );
+    const { message, stack } =
+      exception instanceof Error ? exception : new Error(String(exception));
+    this.logger.error({ requestId, error: message }, stack);
     return { statusCode: 500, code: 'INTERNAL_SERVER_ERROR' };
   }
 

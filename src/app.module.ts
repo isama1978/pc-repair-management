@@ -15,6 +15,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { OrdersModule } from './modules/orders/orders.module';
+import { HealthController } from './shared/infrastructure/http/health.controller';
 
 @Module({
   imports: [
@@ -47,5 +48,6 @@ import { OrdersModule } from './modules/orders/orders.module';
     ClientsModule,
     InventoryModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}

@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #16
+- **Actualizado:** 31/12/2026, con el PR #17
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -13,13 +13,13 @@ Las historias no se hacen en orden numérico: se agrupan por tema para que cada 
 | | ✅ | 🟡 | ⬜ | Total |
 |---|---|---|---|---|
 | **Historias del MVP (🔴)** | 27 | 0 | 0 | 27 |
-| Todas las historias | 28 | 2 | 8 | 38 |
+| Todas las historias | 29 | 2 | 7 | 38 |
 | Errores (BUG) | 34 | 1 | 0 | 35 |
 | Refactorizaciones (REF) | 27 | 0 | 1 | 28 |
 | Funcionalidad faltante (FAL) | 10 | 1 | 2 | 13 |
-| Sugerencias (MEJ) | 8 | 0 | 8 | 16 |
+| Sugerencias (MEJ) | 10 | 0 | 6 | 16 |
 
-Criterios de aceptación cumplidos: **88 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
+Criterios de aceptación cumplidos: **89 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
 
 **El MVP está completo.** Lo que queda son mejoras (etapa 7) y extras (etapa 8).
 
@@ -83,7 +83,7 @@ Criterios de aceptación cumplidos: **88 de 103**. Están marcados uno por uno e
 | HU-33 · Explorar la API | 🔴 | ✅ | 1/1 | #15 | — |
 | HU-34 · Entender el proyecto | 🔴 | ✅ | 1/1 | #16 | — |
 
-### Etapa 7. Mejoras: 0 de 6
+### Etapa 7. Mejoras: 1 de 6
 
 | Historia | Prioridad | Estado | Criterios | PR | Qué falta |
 |---|---|---|---|---|---|
@@ -92,7 +92,7 @@ Criterios de aceptación cumplidos: **88 de 103**. Están marcados uno por uno e
 | HU-23 · Gestionar el presupuesto | 🟡 | ⬜ | 0/4 | — | Registrar la decisión del cliente y su fecha. La máquina de estados ya obliga a pasar por `PRESUPUESTADO` |
 | HU-24 · Asignar un técnico | 🟡 | ⬜ | 0/2 | — | Todo. El técnico es siempre quien crea la orden |
 | HU-27 · Consultar el historial | 🟡 | 🟡 | 0/1 | #11, #12 | Mostrar el nombre del usuario (hoy, solo su id) y las asignaciones, que dependen de HU-24 |
-| HU-35 · Operar la API con seguridad básica | 🟡 | ⬜ | 0/1 | — | Todo |
+| HU-35 · Operar la API con seguridad básica | 🟡 | ✅ | 1/1 | #17 | — |
 
 ### Etapa 8. Extras: 0 de 4
 
@@ -167,7 +167,7 @@ Criterios de aceptación cumplidos: **88 de 103**. Están marcados uno por uno e
 | MEJ-02 | ✅ | #15 |
 | MEJ-03 | ✅ | #4 |
 | MEJ-04 | ✅ | #15 |
-| MEJ-06, MEJ-10 | ⬜ | HU-35 |
+| MEJ-06, MEJ-10 | ✅ | #17 (el límite de intentos, en #13) |
 | MEJ-07 | ✅ | #7 |
 | MEJ-08 | ✅ | #14 |
 | MEJ-11, MEJ-12, MEJ-13 | ⬜ | HU-36, HU-37, HU-38 |
@@ -206,6 +206,7 @@ De las 47 reglas relevadas, 46 se cumplen. Las tablas de la sección 4 del anál
 | #14 | Diagnóstico, estados y arquitectura | HU-06, HU-22 | 187 / 170 |
 | #15 | Swagger y datos de demostración | HU-02, HU-33 | 189 / 180 |
 | #16 | Tests unitarios, cobertura mínima y README | HU-31, HU-34 | 245 / 180 |
+| #17 | Estado, cabeceras, CORS y logs | HU-35 | 253 / 192 |
 
 Los PR #1 a #3 son anteriores al análisis.
 

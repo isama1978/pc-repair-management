@@ -54,5 +54,6 @@
   "ORDER_NOT_ASSIGNED_TO_USER": "Solo podés modificar las órdenes que tenés asignadas.",
   "CANNOT_UPDATE_DELIVERED_ORDER": "Esta orden ya fue entregada y no puede modificarse.",
 
+  "SERVICE_UNAVAILABLE": "El servicio no está disponible. Probá de nuevo en unos minutos.",
   "INTERNAL_SERVER_ERROR": "Ocurrió un error inesperado. Contacte al soporte técnico."
 }
