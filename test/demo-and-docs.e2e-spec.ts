@@ -208,9 +208,10 @@ describe('Datos de demostración y documentación (e2e)', () => {
     });
 
     it('cada ruta tiene resumen, respuesta, errores y sesión', () => {
-      expect(operations()).toHaveLength(31);
+      expect(operations()).toHaveLength(33);
       for (const { name, operation } of operations()) {
-        const isLogin = name === 'post /auth/login';
+        const isHealth = name.startsWith('get /health');
+        const isPublic = isHealth || name === 'post /auth/login';
         const statuses = Object.keys(operation.responses);
         const success = Object.entries<any>(operation.responses).find(
           ([status]) => status.startsWith('2'),
@@ -220,11 +221,11 @@ describe('Datos de demostración y documentación (e2e)', () => {
         expect([name, !!success?.[1].content]).toEqual([name, true]);
         expect([name, statuses]).toEqual([
           name,
-          expect.arrayContaining(['400', '401']),
+          expect.arrayContaining(isHealth ? ['200'] : ['400', '401']),
         ]);
         expect([name, operation.security]).toEqual([
           name,
-          isLogin ? [] : undefined,
+          isPublic ? [] : undefined,
         ]);
       }
       expect(docs.security).toEqual([{ bearer: [] }]);

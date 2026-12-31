@@ -37,4 +37,21 @@ describe('validateEnv', () => {
       /^(?!.*corto)/s,
     );
   });
+
+  it.each(['*', 'https://a.com', 'https://a.com, http://localhost:5173'])(
+    'acepta CORS_ORIGINS = %s',
+    (value) => {
+      const env = validateEnv({ ...valid, CORS_ORIGINS: value });
+      expect(env.CORS_ORIGINS).toBe(value);
+    },
+  );
+
+  it.each(['', 'a.com', 'https://a.com/', 'https://a.com,*', 'https://a.com,'])(
+    'rechaza CORS_ORIGINS = "%s"',
+    (value) => {
+      expect(() => validateEnv({ ...valid, CORS_ORIGINS: value })).toThrow(
+        'CORS_ORIGINS',
+      );
+    },
+  );
 });

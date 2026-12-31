@@ -4,6 +4,8 @@
 
 API REST para gestionar un taller de reparación de computadoras: el ingreso del equipo, el diagnóstico, los repuestos, el cobro y la entrega. Es un proyecto de portfolio, hecho con **NestJS, TypeScript y PostgreSQL**.
 
+**Demo:** [pc-repair-management.onrender.com/docs](https://pc-repair-management.onrender.com/docs). Si estuvo un rato sin uso, la primera respuesta puede demorar. Muestra la documentación completa; para probarla con sesión, conviene la instalación local.
+
 ## Qué resuelve
 
 En un taller chico, las órdenes suelen quedar en papel o en una planilla. Entonces no se sabe en qué estado está un equipo, quién usó un repuesto ni por qué cambió un total. Esta API lo resuelve así:
@@ -212,7 +214,12 @@ Los e2e corren contra PostgreSQL real e incluyen pedidos simultáneos sobre el m
 1. Definir las variables de `.env.example`, con un `JWT_SECRET` propio.
 2. Aplicar las migraciones con `npm run migration:run`, o usar `DB_MIGRATIONS_RUN=true`.
 3. Compilar con `npm run build` e iniciar con `npm run start:prod`.
-4. Configurar `TRUST_PROXY` con la cantidad de proxies del hosting. Si no coincide, la API avisa en el log el valor detectado al primer inicio de sesión.
+4. Definir `CORS_ORIGINS` con la dirección del frontend. Por defecto, cualquier sitio puede usar la API.
+5. Configurar `TRUST_PROXY` con la cantidad de proxies del hosting. Si no coincide, la API avisa en el log el valor detectado al primer inicio de sesión.
+
+Para controlar el estado, `/health` indica si la API responde y `/health/ready`, si puede usar la base. El control periódico del hosting debe usar `/health`: la otra mantendría encendida una base que se suspende sin uso.
+
+En producción, el log es un JSON por línea. Cada respuesta trae un `X-Request-Id`, que también figura en el log de los errores.
 
 Para cargar los datos de demostración en una base remota hay que elegir la contraseña con `SEED_PASSWORD`.
 

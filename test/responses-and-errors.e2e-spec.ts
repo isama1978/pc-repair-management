@@ -545,7 +545,10 @@ describe('Respuestas y errores (e2e)', () => {
 
       expect(body.code).toBe('INTERNAL_SERVER_ERROR');
       expect(JSON.stringify(body)).not.toContain('secreta');
-      expect(log).toHaveBeenCalledWith(expect.stringContaining('secreta'));
+      expect(log).toHaveBeenCalledWith(
+        expect.objectContaining({ error: 'relation "secreta" no existe' }),
+        expect.any(String),
+      );
     });
   });
 });

@@ -10,5 +10,6 @@ Object.assign(process.env, {
   DB_DATABASE: process.env.TEST_DB_DATABASE ?? 'taller_test',
   DB_SSL: 'false',
   DB_MIGRATIONS_RUN: 'true',
+  CORS_ORIGINS: 'https://frontend.example, http://localhost:5173',
   JWT_SECRET: 'secreto-solo-para-tests',
 });

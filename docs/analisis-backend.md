@@ -673,7 +673,7 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-35 · Operar la API con seguridad básica** · 🟡 · S
 *Como responsable técnico, quiero controles básicos para desplegar una demo pública.*
-- [ ] Hay `/health`, helmet, CORS configurable y logs estructurados.
+- [x] Hay `/health`, helmet, CORS configurable y logs estructurados.
 - *Cubre:* MEJ-06, MEJ-10
 
 ### Épica H: Extras
@@ -852,3 +852,10 @@ Todas las rutas de `/users` son solo para `ADMIN`.
 
 - Los casos de uso se prueban con repositorios en memoria. La cobertura unitaria de dominio y aplicación pasó del 55 % al 96 % de las líneas, y el CI falla si baja del 80 %.
 - El [README](../README.md) explica cómo ejecutar el proyecto, y [decisiones.md](decisiones.md) reúne las decisiones técnicas con sus alternativas.
+
+### Operación y seguridad básica (etapa 7)
+
+- `/health` no consulta la base y `/health/ready` sí. Están separadas para que el control del hosting no mantenga encendida la base de Neon.
+- `CORS_ORIGINS` limita qué sitios usan la API desde un navegador. Por defecto admite cualquiera, para no cortar un frontend al actualizar, y en producción lo avisa en el log. La sesión viaja en un encabezado y no en una cookie, así que otro sitio no puede usar la de un visitante.
+- Cada pedido se registra con método, ruta, estado, duración, usuario e identificador. No se registran IP, parámetros ni cuerpos, porque pueden tener datos personales.
+- Los controles de estado correctos no se registran.

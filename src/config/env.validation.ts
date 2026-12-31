@@ -6,6 +6,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  Matches,
   Max,
   Min,
   MinLength,
@@ -27,6 +28,9 @@ const ToBoolean = () =>
     return value;
   });
 
+const ORIGIN = String.raw`https?://[^\s,/]+`;
+const ORIGINS = new RegExp(`^(\\*|${ORIGIN}(\\s*,\\s*${ORIGIN})*)$`);
+
 export class EnvironmentVariables {
   @IsEnum(NodeEnv)
   NODE_ENV: NodeEnv = NodeEnv.DEVELOPMENT;
@@ -45,6 +49,13 @@ export class EnvironmentVariables {
   @Min(0)
   @Max(10)
   TRUST_PROXY: number = 0;
+
+  // Sitios que pueden usar la API desde un navegador, separados por comas.
+  @Matches(ORIGINS, {
+    message:
+      'CORS_ORIGINS debe ser * o una lista como https://sitio.com,http://localhost:5173 (sin barra final)',
+  })
+  CORS_ORIGINS: string = '*';
 
   @IsString()
   @IsNotEmpty()
