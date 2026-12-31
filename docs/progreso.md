@@ -214,6 +214,6 @@ Los PR #1 a #3 son anteriores al análisis.
 |---|---|---|---|
 | `InitialSchema` | #4 | Esquema original | ✅ Registrada el 31/12/2026 |
 | `DeliveryAndCancellation` | #11 | Fecha real de entrega y motivo de cancelación | ✅ Aplicada el 31/12/2026 |
-| `StockMovements` | #12 | Movimientos de stock y baja de repuestos | ⬜ Pendiente |
+| `StockMovements` | #12 | Movimientos de stock y baja de repuestos | ✅ Aplicada el 31/12/2026 |
 
 Cada migración se aplica **antes** de usar la versión que la necesita: `npm run migration:run`.
