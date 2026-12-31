@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #17
+- **Actualizado:** 31/12/2026, con el PR #18
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -207,6 +207,7 @@ De las 47 reglas relevadas, 46 se cumplen. Las tablas de la sección 4 del anál
 | #15 | Swagger y datos de demostración | HU-02, HU-33 | 189 / 180 |
 | #16 | Tests unitarios, cobertura mínima y README | HU-31, HU-34 | 245 / 180 |
 | #17 | Estado, cabeceras, CORS y logs | HU-35 | 253 / 192 |
+| #18 | [Guía del backend para el frontend](guia-frontend.md) | — | 253 / 192 |
 
 Los PR #1 a #3 son anteriores al análisis.
 

@@ -225,6 +225,7 @@ Para cargar los datos de demostración en una base remota hay que elegir la cont
 
 ## Más documentación
 
+- [Guía para el frontend](docs/guia-frontend.md): reglas, casos de uso y contrato de cada endpoint
 - [Decisiones técnicas](docs/decisiones.md)
 - [Progreso](docs/progreso.md): qué está hecho, en qué pull request y qué falta
 - [Análisis](docs/analisis-backend.md): punto de partida, reglas de negocio, historias de usuario y notas de cada cambio
