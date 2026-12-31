@@ -1,0 +1,60 @@
+# Entorno local. Los valores están fijos a propósito: Compose lee el .env de esta
+# carpeta y, si se usaran variables, podría apuntar a una base remota.
+name: pc-repair-management
+
+services:
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: taller
+      DB_PASSWORD: taller
+      DB_DATABASE: taller
+      DB_SSL: 'false'
+      DB_MIGRATIONS_RUN: 'true'
+      JWT_SECRET: secreto-solo-para-desarrollo-local
+    ports:
+      - '127.0.0.1:3000:3000'
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: taller
+      POSTGRES_PASSWORD: taller
+      POSTGRES_DB: taller
+    ports:
+      - '127.0.0.1:5434:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U taller -d taller']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # Base descartable para los tests e2e: docker compose up -d --wait db-test
+  db-test:
+    image: postgres:17-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_USER: taller
+      POSTGRES_PASSWORD: taller
+      POSTGRES_DB: taller_test
+    ports:
+      - '127.0.0.1:5433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U taller -d taller_test']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:
