@@ -1,16 +1,25 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Ip,
+  Post,
+} from '@nestjs/common';
 import { Public } from '../../../../common/decorators/public.decorator';
-import { AuthService } from '../../application/auth.service';
+import { LoginUseCase } from '../../application/login.use-case';
 import { LoginDto } from './dto/login.dto';
+import { toUserResponse } from './responses/user.response';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly login: LoginUseCase) {}
 
   @Public()
   @Post('login')
-  @HttpCode(HttpStatus.OK) // Login exitoso suele devolver 200 en lugar de 201
-  async login(@Body() loginDto: LoginDto) {
-    return this.authService.login(loginDto.email, loginDto.password);
+  @HttpCode(HttpStatus.OK)
+  async logIn(@Body() { email, password }: LoginDto, @Ip() ip: string) {
+    const { token, user } = await this.login.execute({ email, password, ip });
+    return { access_token: token, user: toUserResponse(user) };
   }
 }

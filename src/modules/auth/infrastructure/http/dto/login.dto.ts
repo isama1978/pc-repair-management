@@ -1,11 +1,13 @@
-import { IsEmail, IsNotEmpty } from 'class-validator';
-import { MinChars } from '../../../../../common/validation/decorators';
+import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { Trim } from '../../../../../common/validation/decorators';
 
 export class LoginDto {
+  @Trim()
   @IsEmail()
   email: string;
 
+  // El largo mínimo se exige al crear la contraseña, no al usarla.
+  @IsString()
   @IsNotEmpty()
-  @MinChars(6)
   password: string;
 }

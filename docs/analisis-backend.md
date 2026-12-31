@@ -480,8 +480,8 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 *Como miembro del taller, quiero ingresar con mi cuenta para usar el sistema.*
 - [x] Un usuario inactivo no puede ingresar, con el mismo error que una credencial inválida.
 - [x] Un usuario desactivado pierde el acceso aunque su token siga vigente.
-- [ ] El módulo usa puertos para usuarios, hash y tokens.
-- [ ] Se limitan los intentos fallidos.
+- [x] El módulo usa puertos para usuarios, hash y tokens.
+- [x] Se limitan los intentos fallidos.
 - *Cubre:* BUG-11, REF-03, REF-04, REF-05
 
 **HU-08 · Restringir acciones por rol** · 🔴 · M
@@ -494,9 +494,9 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-09 · Gestionar usuarios** · 🔴 · M
 *Como administrador, quiero crear, editar y desactivar usuarios para controlar quién accede.*
-- [ ] Se validan email único y contraseña mínima al crear.
-- [ ] Ninguna respuesta incluye el hash.
-- [ ] No se puede desactivar al último administrador.
+- [x] Se validan email único y contraseña mínima al crear.
+- [x] Ninguna respuesta incluye el hash.
+- [x] No se puede desactivar al último administrador.
 - *Cubre:* FAL-01, RN-04, RN-08
 
 **HU-10 · Cambiar mi contraseña** · 🟢 · S
@@ -804,6 +804,26 @@ Parámetros de `GET /orders`, todos opcionales:
 - Agregar o quitar un repuesto también queda en el historial de la orden.
 - La búsqueda de clientes distingue tildes: `maria` no encuentra a `María`.
 - **Requiere la migración** `StockMovements`. Los cambios de stock anteriores a ella no tienen movimientos.
+
+### Usuarios e inicio de sesión (etapa 3)
+
+Todas las rutas de `/users` son solo para `ADMIN`.
+
+| Operación | Detalle |
+|---|---|
+| `GET /users` | Filtra por `search` (nombre o email), `role` e `includeInactive`. Responde `{ items, total, page, limit }` |
+| `GET /users/:id` | Detalle de un usuario, también si está desactivado |
+| `POST /users` | Recibe `email`, `fullName`, `role` y `password` (mínimo 6 caracteres, máximo 72 bytes por bcrypt) |
+| `PATCH /users/:id` | Cambia solo los campos enviados, incluida la contraseña |
+| `PATCH /users/:id/deactivate` y `/activate` | Quitan o devuelven el acceso, sin borrar al usuario |
+
+- El email se guarda en minúsculas y no distingue mayúsculas, ni al ingresar ni al comprobar que sea único.
+- No se puede desactivar al último administrador activo ni quitarle el rol, tampoco con dos pedidos simultáneos.
+- `POST /auth/login` devuelve en `user` los mismos datos que `GET /users/:id`; `access_token` no cambia.
+- **Intentos fallidos:** en 15 minutos se admiten 5 por cuenta y origen, y 20 por origen. Después se responde 429 con el código `TOO_MANY_LOGIN_ATTEMPTS`. Un tercero no puede bloquear la cuenta de otra persona desde otra IP.
+- Los contadores están en memoria: se reinician con la API y sirven para una sola instancia. Con más de una, hay que implementar el puerto `LoginAttempts` sobre un almacenamiento compartido, como Redis.
+- **Al desplegar, configurar `TRUST_PROXY`** con la cantidad de proxies que tenga el hosting. Con el valor por defecto (0) detrás de un proxy, todos los usuarios comparten IP, así que 20 fallos bloquean a todos. Con un valor mayor al real, la IP se puede falsificar. Render no documenta un número fijo: hay que comprobarlo en el servicio desplegado.
+- El primer administrador de una base vacía todavía se crea por SQL, hasta tener los datos de demostración (HU-02).
 
 ### Cómo ejecutarlo
 
