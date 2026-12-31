@@ -436,10 +436,10 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-02 · Contar con datos de demostración** · 🟡 · S
 *Como persona que evalúa el proyecto, quiero datos de ejemplo para recorrerlo sin cargarlos a mano.*
-- [ ] El seed crea un administrador, técnicos, clientes, repuestos y órdenes en distintos estados.
-- [ ] Los repuestos son los 54 del backup en JSON, no valores aleatorios.
-- [ ] Se puede ejecutar más de una vez sin duplicar datos.
-- [ ] No depende de que la API esté encendida.
+- [x] El seed crea un administrador, técnicos, clientes, repuestos y órdenes en distintos estados.
+- [x] Los repuestos son los 54 del backup en JSON, no valores aleatorios.
+- [x] Se puede ejecutar más de una vez sin duplicar datos.
+- [x] No depende de que la API esté encendida.
 - *Cubre:* FAL-13, MEJ-04
 
 **HU-03 · Ejecutar operaciones de forma atómica** · 🔴 · L
@@ -663,7 +663,7 @@ Las marcadas con ✅ ya están resueltas. En las demás se propone un valor para
 
 **HU-33 · Explorar la API** · 🔴 · S
 *Como persona que evalúa el proyecto, quiero documentación interactiva para probar los endpoints.*
-- [ ] Swagger incluye autenticación, ejemplos y errores.
+- [x] Swagger incluye autenticación, ejemplos y errores.
 - *Cubre:* MEJ-02
 
 **HU-34 · Entender el proyecto** · 🔴 · S
@@ -822,8 +822,8 @@ Todas las rutas de `/users` son solo para `ADMIN`.
 - `POST /auth/login` devuelve en `user` los mismos datos que `GET /users/:id`; `access_token` no cambia.
 - **Intentos fallidos:** en 15 minutos se admiten 5 por cuenta y origen, y 20 por origen. Después se responde 429 con el código `TOO_MANY_LOGIN_ATTEMPTS`. Un tercero no puede bloquear la cuenta de otra persona desde otra IP.
 - Los contadores están en memoria: se reinician con la API y sirven para una sola instancia. Con más de una, hay que implementar el puerto `LoginAttempts` sobre un almacenamiento compartido, como Redis.
-- **Al desplegar, configurar `TRUST_PROXY`** con la cantidad de proxies que tenga el hosting. Con el valor por defecto (0) detrás de un proxy, todos los usuarios comparten IP, así que 20 fallos bloquean a todos. Con un valor mayor al real, la IP se puede falsificar. Render no documenta el número, pero la API lo informa: después del primer inicio de sesión, el log dice `TRUST_PROXY es 0, pero el pedido pasó por N proxies`. Ese N es el valor a configurar.
-- El primer administrador de una base vacía todavía se crea por SQL, hasta tener los datos de demostración (HU-02).
+- **Al desplegar, configurar `TRUST_PROXY`** con la cantidad de proxies que tenga el hosting. Con el valor por defecto (0) detrás de un proxy, todos los usuarios comparten IP, así que 20 fallos bloquean a todos. Con un valor mayor al real, la IP se puede falsificar. Render no documenta el número, pero la API lo informa: después del primer inicio de sesión, el log dice `TRUST_PROXY es 0, pero el pedido pasó por N proxies`. Ese N es el valor a configurar. **En Render es 3**, medido el 31/12/2026; si Render cambiara su red, el aviso volvería a aparecer.
+- El primer administrador de una base vacía se crea con `npm run seed`.
 
 ### Diagnóstico y arquitectura (etapas 2 y 5)
 
@@ -840,11 +840,21 @@ Todas las rutas de `/users` son solo para `ADMIN`.
 - [architecture.spec.ts](../src/architecture.spec.ts) falla si una importación no respeta las capas. Corre con los tests unitarios.
 - TypeScript usa el modo `strict`, salvo la inicialización de propiedades, que en DTOs y entidades hacen las librerías.
 
+### Swagger y datos de demostración (etapa 6)
+
+- La documentación interactiva está en `/docs` y el OpenAPI en `/docs/json`. Es pública; las rutas siguen exigiendo sesión.
+- Un test compara las respuestas reales con las documentadas y prueba los ejemplos, para que la documentación no quede desactualizada.
+- `npm run seed` crea 3 usuarios, 4 clientes, los 54 repuestos y 9 órdenes, una en cada estado. Usa los casos de uso, así que también genera historial y movimientos. Solo agrega lo que falta y no modifica lo existente. No necesita la API encendida, pero sí las migraciones aplicadas.
+- Cuentas: `admin@taller.example`, `lucia@taller.example` y `diego@taller.example`. En una base local, la contraseña es `demo1234`. En una remota hay que elegirla con `SEED_PASSWORD`: la de este documento es pública.
+- El historial guarda la hora de cada cambio y no la de la transacción, así conserva el orden cuando hay varios cambios juntos.
+
 ### Cómo ejecutarlo
 
 ```bash
 # API y base local, sin configurar nada: http://localhost:3000
 docker compose up -d --build
+# Datos de demostración (opcional). Documentación: http://localhost:3000/docs
+docker compose exec api node dist/database/seed
 
 # Tests e2e
 docker compose up -d --wait db-test

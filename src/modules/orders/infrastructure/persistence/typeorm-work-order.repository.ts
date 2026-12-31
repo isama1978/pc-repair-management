@@ -134,7 +134,7 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
   }
 
   async saveHistory(history: OrderHistory): Promise<void> {
-    const historyEntity = this.typeOrmHistoryRepository.create({
+    await this.typeOrmHistoryRepository.insert({
       orderId: history.orderId,
       userId: history.userId,
       previousStatus: history.previousStatus,
@@ -146,9 +146,10 @@ export class TypeOrmWorkOrderRepository extends WorkOrderRepository {
       laborCost: history.laborCost,
       totalAmount: history.totalAmount,
       technicalDiagnosis: history.technicalDiagnosis,
-      changedAt: history.createdAt, // Sincronizamos el nombre del dominio con el del ORM
+      // La hora de la inserción y no la de la transacción: si un proceso hace
+      // varios cambios juntos, el historial conserva su orden.
+      changedAt: () => 'clock_timestamp()',
     });
-    await this.typeOrmHistoryRepository.save(historyEntity);
   }
 
   async findHistoryByOrderId(orderId: string): Promise<OrderHistory[]> {

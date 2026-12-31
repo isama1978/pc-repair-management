@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsString } from 'class-validator';
 import {
   MaxChars,
@@ -7,13 +8,15 @@ import {
 
 export class AdjustStockDto {
   // Que sea mayor a cero lo valida el dominio.
+  @ApiProperty({ type: 'integer', minimum: 1, example: 5 })
   @IsInt()
   quantity: number;
 
+  @ApiProperty({ example: 'Compra a proveedor' })
   @Trim()
   @IsString()
   @IsNotEmpty()
   @MinChars(5)
   @MaxChars(500)
-  reason: string; // Por ejemplo: compra a un proveedor, rotura, recuento
+  reason: string;
 }

@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
   IsNotEmpty,
@@ -8,29 +9,39 @@ import {
 import { MaxChars } from '../../../../../shared/infrastructure/http/validation/decorators';
 
 export class CreateInventoryItemDto {
+  @ApiProperty({ example: 'Disco SSD 960GB' })
   @IsString()
   @IsNotEmpty()
   @MaxChars(100)
-  nameKey: string; // Clave única para internacionalización
+  nameKey: string;
 
+  @ApiProperty({ example: 'SSD-960' })
   @IsString()
   @IsNotEmpty()
   @MaxChars(50)
-  sku: string; // SKU único para identificar el inventario
+  sku: string;
 
+  @ApiProperty({ example: 'Almacenamiento' })
   @IsString()
   @IsNotEmpty()
   @MaxChars(50)
-  category: string; // Categoría del inventario (ej. 'hardware', 'software')
+  category: string;
 
+  @ApiProperty({ type: 'integer', example: 10 })
   @IsInt()
-  stock: number; // Stock actual
+  stock: number;
 
+  @ApiProperty({ example: 85.5, description: 'Hasta 2 decimales.' })
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsNotEmpty()
-  unitPrice: number; // Precio unitario
+  unitPrice: number;
 
+  @ApiPropertyOptional({
+    type: 'integer',
+    default: 2,
+    description: 'Con este stock o menos, se marca como bajo.',
+  })
   @IsInt()
   @IsOptional()
-  minStockAlert?: number; // Stock mínimo para alertar (por defecto 2)
+  minStockAlert?: number;
 }

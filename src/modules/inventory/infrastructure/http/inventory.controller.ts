@@ -7,6 +7,14 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { ApiErrors } from '../../../../shared/infrastructure/http/docs/api-errors.decorator';
+import { ApiPage } from '../../../../shared/infrastructure/http/docs/api-page.decorator';
 import { GetUser } from '../../../../shared/infrastructure/http/decorators/get-user.decorator';
 import { Roles } from '../../../../shared/infrastructure/http/decorators/roles.decorator';
 import { ParseIdPipe } from '../../../../shared/infrastructure/http/validation/pipes';
@@ -23,9 +31,17 @@ import {
   SearchMovementsDto,
 } from './dto/search-inventory.dto';
 import { UpdateInventoryItemDto } from './dto/update-inventory-item.dto';
-import { toInventoryItemResponse } from './responses/inventory-item.response';
-import { toStockMovementResponse } from './responses/stock-movement.response';
+import {
+  InventoryItemResponse,
+  toInventoryItemResponse,
+} from './responses/inventory-item.response';
+import {
+  StockMovementResponse,
+  toStockMovementResponse,
+} from './responses/stock-movement.response';
 
+@ApiTags('Inventario')
+@ApiErrors({ 401: ['UNAUTHORIZED'] })
 @Controller('inventory')
 export class InventoryController {
   constructor(
@@ -36,6 +52,9 @@ export class InventoryController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'Buscar repuestos' })
+  @ApiPage(InventoryItemResponse)
+  @ApiErrors({ 400: ['VALIDATION_ERROR'] })
   async search(@Query() query: SearchInventoryDto) {
     const { page, limit, search, lowStock, includeInactive } = query;
     const { items, total } = await this.queryInventory.search(
@@ -47,6 +66,9 @@ export class InventoryController {
 
   // Va antes que :id para que "movements" no se tome como un id
   @Get('movements')
+  @ApiOperation({ summary: 'Ver los movimientos de stock' })
+  @ApiPage(StockMovementResponse)
+  @ApiErrors({ 400: ['VALIDATION_ERROR'] })
   async searchMovements(@Query() query: SearchMovementsDto) {
     const { page, limit, partId, orderId } = query;
     const { items, total } = await this.queryInventory.searchMovements(
@@ -57,12 +79,21 @@ export class InventoryController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Ver un repuesto' })
+  @ApiOkResponse({ type: InventoryItemResponse })
+  @ApiErrors({ 400: ['INVALID_ID'], 404: ['ITEM_NOT_FOUND'] })
   async findOne(@Param('id', ParseIdPipe) id: string) {
     return toInventoryItemResponse(await this.queryInventory.findById(id));
   }
 
   @Roles(UserRole.ADMIN)
   @Post()
+  @ApiOperation({ summary: 'Dar de alta un repuesto' })
+  @ApiCreatedResponse({ type: InventoryItemResponse })
+  @ApiErrors({
+    400: ['VALIDATION_ERROR', 'PRICE_CANNOT_BE_NEGATIVE'],
+    409: ['SKU_ALREADY_EXISTS'],
+  })
   async create(
     @Body() dto: CreateInventoryItemDto,
     @GetUser('userId') userId: string,
@@ -72,6 +103,13 @@ export class InventoryController {
 
   @Roles(UserRole.ADMIN)
   @Patch(':id')
+  @ApiOperation({ summary: 'Editar un repuesto' })
+  @ApiOkResponse({ type: InventoryItemResponse })
+  @ApiErrors({
+    400: ['VALIDATION_ERROR', 'INVALID_ID'],
+    404: ['ITEM_NOT_FOUND'],
+    409: ['SKU_ALREADY_EXISTS'],
+  })
   async update(
     @Param('id', ParseIdPipe) id: string,
     @Body() dto: UpdateInventoryItemDto,
@@ -82,6 +120,12 @@ export class InventoryController {
   /** Ingreso de mercadería. */
   @Roles(UserRole.ADMIN)
   @Patch(':id/increase')
+  @ApiOperation({ summary: 'Ingresar mercadería' })
+  @ApiOkResponse({ type: InventoryItemResponse })
+  @ApiErrors({
+    400: ['VALIDATION_ERROR', 'INVALID_ID', 'ITEM_INACTIVE'],
+    404: ['ITEM_NOT_FOUND'],
+  })
   async increaseStock(
     @Param('id', ParseIdPipe) id: string,
     @Body() dto: AdjustStockDto,
@@ -93,6 +137,17 @@ export class InventoryController {
   /** Mermas, roturas o correcciones. */
   @Roles(UserRole.ADMIN)
   @Patch(':id/decrease')
+  @ApiOperation({ summary: 'Registrar una merma o corrección' })
+  @ApiOkResponse({ type: InventoryItemResponse })
+  @ApiErrors({
+    400: [
+      'VALIDATION_ERROR',
+      'INVALID_ID',
+      'INSUFFICIENT_STOCK',
+      'ITEM_INACTIVE',
+    ],
+    404: ['ITEM_NOT_FOUND'],
+  })
   async decreaseStock(
     @Param('id', ParseIdPipe) id: string,
     @Body() dto: AdjustStockDto,
@@ -104,12 +159,18 @@ export class InventoryController {
   /** Lo retira del catálogo sin borrarlo. */
   @Roles(UserRole.ADMIN)
   @Patch(':id/deactivate')
+  @ApiOperation({ summary: 'Retirar del catálogo' })
+  @ApiOkResponse({ type: InventoryItemResponse })
+  @ApiErrors({ 400: ['INVALID_ID'], 404: ['ITEM_NOT_FOUND'] })
   async deactivate(@Param('id', ParseIdPipe) id: string) {
     return toInventoryItemResponse(await this.updateItem.setActive(id, false));
   }
 
   @Roles(UserRole.ADMIN)
   @Patch(':id/activate')
+  @ApiOperation({ summary: 'Reincorporar al catálogo' })
+  @ApiOkResponse({ type: InventoryItemResponse })
+  @ApiErrors({ 400: ['INVALID_ID'], 404: ['ITEM_NOT_FOUND'] })
   async activate(@Param('id', ParseIdPipe) id: string) {
     return toInventoryItemResponse(await this.updateItem.setActive(id, true));
   }
