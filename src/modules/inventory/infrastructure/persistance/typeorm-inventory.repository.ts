@@ -6,7 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { InventoryItem } from '../../domain/inventory-item.entity';
 import { InventoryRepository } from '../../domain/inventory.repository';
-import { SystemConfigurationException } from 'src/modules/common/domain/exceptions/SystemConfigurationException';
+import { InvalidDomainValueException } from '../../../common/domain/exceptions/InvalidDomainValueException';
 
 @Injectable()
 export class TypeOrmInventoryRepository implements InventoryRepository {
@@ -36,7 +36,7 @@ export class TypeOrmInventoryRepository implements InventoryRepository {
 
   async update(item: InventoryItem): Promise<void> {
     if (!item.id) {
-      throw new SystemConfigurationException('CANNOT_UPDATE_ITEM_WITHOUT_ID');
+      throw new InvalidDomainValueException('CANNOT_UPDATE_ITEM_WITHOUT_ID');
     }
     await this.repository.update(item.id, {
       sku: item.sku,

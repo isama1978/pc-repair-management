@@ -1,32 +1,96 @@
-name: PC Repair Management CI
+name: CI
 
+# Las ramas se validan desde su pull request, para no ejecutar todo dos veces.
 on:
   push:
-    branches: [ "**" ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un commit nuevo cancela la ejecución anterior del mismo pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-and-test:
+  check:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    env:
-      JWT_SECRET: "clave-super-secreta-para-tests"
-      DATABASE_URL: "postgresql://user:pass@localhost:5432/test_db"
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: npm run lint:check
+          - name: Tests unitarios
+            command: npm run test:cov
+          - name: Compilación
+            command: npm run build && test -f dist/main.js && test -f dist/i18n/es/errors.json
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20' # O la versión que estés usando
-          cache: 'npm'
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.command }}
 
-      - name: Install dependencies
-        run: npm ci
+  e2e:
+    name: Tests e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: taller
+          POSTGRES_PASSWORD: taller
+          POSTGRES_DB: taller_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U taller -d taller_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e
 
-      - name: Run Lint (Opcional)
-        run: npm run lint
+  audit:
+    name: Vulnerabilidades
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # Solo lo que llega a producción, y solo gravedad alta o crítica.
+      - run: npm audit --omit=dev --audit-level=high
 
-      - name: Run Unit Tests
-        run: npm run test
+  docker:
+    name: Imagen Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar la API y comprobar que responde
+        run: |
+          docker compose up -d --build
+          for i in $(seq 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/orders || true)
+            [ "$code" = 401 ] && exit 0
+            sleep 2
+          done
+          docker compose logs
+          exit 1

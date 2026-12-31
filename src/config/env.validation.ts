@@ -1,0 +1,99 @@
+import 'reflect-metadata';
+import { plainToInstance, Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
+
+export enum NodeEnv {
+  DEVELOPMENT = 'development',
+  TEST = 'test',
+  PRODUCTION = 'production',
+}
+
+// Las variables de entorno siempre son texto: 'false' no debe valer true.
+// Un valor desconocido se deja igual para que @IsBoolean lo rechace.
+const ToBoolean = () =>
+  Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  });
+
+export class EnvironmentVariables {
+  @IsEnum(NodeEnv)
+  NODE_ENV: NodeEnv = NodeEnv.DEVELOPMENT;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  PORT: number = 3000;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_HOST: string;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  DB_PORT: number = 5432;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_USERNAME: string;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_PASSWORD: string;
+
+  @IsString()
+  @IsNotEmpty()
+  DB_DATABASE: string;
+
+  @ToBoolean()
+  @IsBoolean()
+  DB_SSL: boolean = false;
+
+  // Solo debería desactivarse con certificados autofirmados.
+  @ToBoolean()
+  @IsBoolean()
+  DB_SSL_REJECT_UNAUTHORIZED: boolean = true;
+
+  // Aplica las migraciones pendientes al arrancar la API.
+  @ToBoolean()
+  @IsBoolean()
+  DB_MIGRATIONS_RUN: boolean = false;
+
+  @IsString()
+  @MinLength(8)
+  JWT_SECRET: string;
+}
+
+export function validateEnv(
+  config: Record<string, unknown>,
+): EnvironmentVariables {
+  const env = plainToInstance(EnvironmentVariables, config, {
+    exposeDefaultValues: true,
+  });
+  const errors = validateSync(env, { skipMissingProperties: false });
+
+  if (errors.length > 0) {
+    // Se informa la regla incumplida, nunca el valor: puede ser un secreto.
+    const detail = errors
+      .flatMap((error) => Object.values(error.constraints ?? {}))
+      .map((message) => `  - ${message}`)
+      .join('\n');
+    throw new Error(`Configuración de entorno inválida:\n${detail}`);
+  }
+
+  return env;
+}
