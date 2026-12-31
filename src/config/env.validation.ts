@@ -37,6 +37,15 @@ export class EnvironmentVariables {
   @Max(65535)
   PORT: number = 3000;
 
+  // Cantidad de proxies delante de la API, para conocer la IP real de cada pedido
+  // (la usa el límite de intentos de inicio de sesión). Si es menor a la real,
+  // todos comparten la IP del proxy; si es mayor, la IP se puede falsificar.
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  TRUST_PROXY: number = 0;
+
   @IsString()
   @IsNotEmpty()
   DB_HOST: string;

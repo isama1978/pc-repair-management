@@ -11,6 +11,14 @@
   "DNI_ALREADY_EXISTS": "A client with DNI {dni} already exists.",
   "SKU_ALREADY_EXISTS": "An item with SKU {sku} already exists.",
 
+  "USER_NOT_FOUND": "The requested user does not exist.",
+  "EMAIL_ALREADY_EXISTS": "A user with email {email} already exists.",
+  "USER_NAME_REQUIRED": "The user name is required.",
+  "PASSWORD_TOO_SHORT": "The password must be at least 6 characters long.",
+  "PASSWORD_TOO_LONG": "The password is too long: the maximum is 72 bytes.",
+  "LAST_ADMIN_REQUIRED": "At least one active administrator is required.",
+  "TOO_MANY_LOGIN_ATTEMPTS": "Too many failed attempts. Try again in {minutes} min.",
+
   "CLIENT_ID_REQUIRED": "The client ID is mandatory to create an order.",
   "EQUIPMENT_BRAND_REQUIRED": "The equipment brand is mandatory.",
   "EQUIPMENT_TYPE_REQUIRED": "The equipment type (Laptop, PC, etc.) is required.",

@@ -11,6 +11,14 @@
   "DNI_ALREADY_EXISTS": "Ya existe un cliente con el DNI {dni}.",
   "SKU_ALREADY_EXISTS": "Ya existe un repuesto con el SKU {sku}.",
 
+  "USER_NOT_FOUND": "El usuario solicitado no existe.",
+  "EMAIL_ALREADY_EXISTS": "Ya existe un usuario con el correo {email}.",
+  "USER_NAME_REQUIRED": "El nombre del usuario es obligatorio.",
+  "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 6 caracteres.",
+  "PASSWORD_TOO_LONG": "La contraseña es demasiado larga: el máximo es de 72 bytes.",
+  "LAST_ADMIN_REQUIRED": "Tiene que quedar al menos un administrador activo.",
+  "TOO_MANY_LOGIN_ATTEMPTS": "Demasiados intentos fallidos. Probá de nuevo en {minutes} min.",
+
   "CLIENT_ID_REQUIRED": "El ID del cliente es obligatorio para crear la orden.",
   "EQUIPMENT_BRAND_REQUIRED": "La marca del equipo es obligatoria.",
   "EQUIPMENT_TYPE_REQUIRED": "El tipo de equipo (Laptop, PC, etc.) es requerido.",

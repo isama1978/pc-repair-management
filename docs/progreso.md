@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #12
+- **Actualizado:** 31/12/2026, con el PR #13
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -12,16 +12,16 @@ Las historias no se hacen en orden numérico: se agrupan por tema para que cada 
 
 | | ✅ | 🟡 | ⬜ | Total |
 |---|---|---|---|---|
-| **Historias del MVP (🔴)** | 20 | 4 | 3 | 27 |
-| Todas las historias | 20 | 6 | 12 | 38 |
+| **Historias del MVP (🔴)** | 22 | 3 | 2 | 27 |
+| Todas las historias | 22 | 5 | 11 | 38 |
 | Errores (BUG) | 34 | 1 | 0 | 35 |
-| Refactorizaciones (REF) | 14 | 6 | 8 | 28 |
-| Funcionalidad faltante (FAL) | 8 | 2 | 3 | 13 |
+| Refactorizaciones (REF) | 17 | 6 | 5 | 28 |
+| Funcionalidad faltante (FAL) | 9 | 2 | 2 | 13 |
 | Sugerencias (MEJ) | 2 | 0 | 14 | 16 |
 
-Criterios de aceptación cumplidos: **71 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
+Criterios de aceptación cumplidos: **76 de 103**. Están marcados uno por uno en la [sección 10 del análisis](analisis-backend.md#10-historias-de-usuario).
 
-**Lo que falta para el MVP:** HU-06 (arquitectura), HU-07 (inicio de sesión), HU-09 (usuarios), HU-22 (diagnóstico), HU-31 (tests), HU-33 (Swagger) y HU-34 (README). También conviene HU-02 (datos de demostración), que no es imprescindible, pero facilita probar el proyecto.
+**Lo que falta para el MVP:** HU-06 (arquitectura), HU-22 (diagnóstico), HU-31 (tests), HU-33 (Swagger) y HU-34 (README). También conviene HU-02 (datos de demostración), que no es imprescindible, pero facilita probar el proyecto.
 
 ## 2. Historias por etapa
 
@@ -39,15 +39,15 @@ Criterios de aceptación cumplidos: **71 de 103**. Están marcados uno por uno e
 | HU-03 · Ejecutar operaciones de forma atómica | 🔴 | ✅ | 4/4 | #7 | — |
 | HU-04 · Recibir errores claros y consistentes | 🔴 | ✅ | 4/4 | #10 | — |
 | HU-05 · Recibir respuestas con un formato estable | 🔴 | ✅ | 3/3 | #10 | — |
-| HU-06 · Respetar la arquitectura hexagonal | 🔴 | 🟡 | 2/5 | #7, #10, #12 | Sacar TypeORM, bcrypt y JWT de `auth/application`, y el DTO HTTP de la edición de órdenes. Limpiar código muerto y nombres. Agregar la regla automática entre capas |
+| HU-06 · Respetar la arquitectura hexagonal | 🔴 | 🟡 | 2/5 | #7, #10, #12, #13 | Sacar el DTO HTTP de la edición de órdenes. Limpiar código muerto y nombres. Agregar la regla automática entre capas |
 
-### Etapa 3. Seguridad: 1 de 3
+### Etapa 3. Seguridad: 3 de 3
 
 | Historia | Prioridad | Estado | Criterios | PR | Qué falta |
 |---|---|---|---|---|---|
-| HU-07 · Iniciar sesión | 🔴 | 🟡 | 2/4 | #6 | Puertos de usuarios, hash y tokens; límite de intentos fallidos |
+| HU-07 · Iniciar sesión | 🔴 | ✅ | 4/4 | #6, #13 | — |
 | HU-08 · Restringir acciones por rol | 🔴 | ✅ | 4/4 | #5, #8 | — |
-| HU-09 · Gestionar usuarios | 🔴 | ⬜ | 0/3 | — | Todo. Hoy los usuarios se crean por SQL |
+| HU-09 · Gestionar usuarios | 🔴 | ✅ | 3/3 | #13 | — |
 
 ### Etapa 4. Clientes e inventario: 5 de 5
 
@@ -126,7 +126,7 @@ Criterios de aceptación cumplidos: **71 de 103**. Están marcados uno por uno e
 |---|---|---|
 | REF-01, REF-16, REF-17, REF-20, REF-24 | ✅ | #12 |
 | REF-02 | 🟡 | #12. Falta `UpdateOrderStatusUseCase` |
-| REF-03, REF-04, REF-05 | ⬜ | Con HU-07 |
+| REF-03, REF-04, REF-05 | ✅ | #13 |
 | REF-06 | ✅ | #7 |
 | REF-07 | ✅ | #9 |
 | REF-08 | ✅ | #8 |
@@ -146,7 +146,7 @@ Criterios de aceptación cumplidos: **71 de 103**. Están marcados uno por uno e
 
 | ID | Estado | PR o detalle |
 |---|---|---|
-| FAL-01 | ⬜ | HU-09 |
+| FAL-01 | ✅ | #13 |
 | FAL-02 | ✅ | #5, #8 |
 | FAL-03 | ✅ | #10 |
 | FAL-04 | ✅ | #9 |
@@ -175,12 +175,10 @@ Criterios de aceptación cumplidos: **71 de 103**. Están marcados uno por uno e
 
 ## 4. Reglas de negocio
 
-De las 47 reglas relevadas, 43 se cumplen. Las tablas de la sección 4 del análisis muestran el estado *inicial*.
+De las 47 reglas relevadas, 45 se cumplen. Las tablas de la sección 4 del análisis muestran el estado *inicial*.
 
 | Regla pendiente | Situación | Historia |
 |---|---|---|
-| RN-04 | La contraseña mínima solo se valida al ingresar | HU-09 |
-| RN-08 | La entidad `User` todavía no se usa | HU-07, HU-09 |
 | RN-22 | No se distingue agotado, bajo y disponible | HU-17 |
 | RN-24 | La falla reportada se exige en el DTO, no en la entidad | REF-09 |
 
@@ -205,6 +203,7 @@ De las 47 reglas relevadas, 43 se cumplen. Las tablas de la sección 4 del anál
 | #10 | Respuestas y errores consistentes, detalle de orden | HU-04, HU-05, HU-11, HU-18, HU-19, HU-20 | 113 / 83 |
 | #11 | Búsqueda de órdenes, alta en el historial y cierre | HU-18, HU-20, HU-25, HU-26 | 118 / 113 |
 | #12 | Clientes, catálogo y movimientos de stock | HU-11, HU-12, HU-13, HU-15, HU-16, HU-17, HU-25, HU-28 | 135 / 142 |
+| #13 | Usuarios e inicio de sesión | HU-07, HU-09 | 163 / 157 |
 
 Los PR #1 a #3 son anteriores al análisis.
 
