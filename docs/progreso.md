@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #19
+- **Actualizado:** 01/01/2027, con el PR #19
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -220,6 +220,6 @@ Los PR #1 a #3 son anteriores al análisis.
 | `InitialSchema` | #4 | Esquema original | ✅ Registrada el 31/12/2026 |
 | `DeliveryAndCancellation` | #11 | Fecha real de entrega y motivo de cancelación | ✅ Aplicada el 31/12/2026 |
 | `StockMovements` | #12 | Movimientos de stock y baja de repuestos | ✅ Aplicada el 31/12/2026 |
-| `OrderModifyDateWithTimeZone` | #19 | Zona horaria en la fecha de modificación de las órdenes | ⬜ Pendiente |
+| `OrderModifyDateWithTimeZone` | #19 | Zona horaria en la fecha de modificación de las órdenes | ✅ Aplicada el 01/01/2027 |
 
 Cada migración se aplica **antes** de usar la versión que la necesita: `npm run migration:run`.
