@@ -1,6 +1,6 @@
 # Progreso del backend
 
-- **Actualizado:** 31/12/2026, con el PR #18
+- **Actualizado:** 01/01/2027, con el PR #19
 - **Base:** historias, errores y reglas definidos en [analisis-backend.md](analisis-backend.md)
 
 Las historias no se hacen en orden numérico: se agrupan por tema para que cada PR sea coherente. Este registro indica qué está hecho, en qué PR y qué falta. **Se actualiza en cada PR.**
@@ -14,7 +14,7 @@ Las historias no se hacen en orden numérico: se agrupan por tema para que cada 
 |---|---|---|---|---|
 | **Historias del MVP (🔴)** | 27 | 0 | 0 | 27 |
 | Todas las historias | 29 | 2 | 7 | 38 |
-| Errores (BUG) | 34 | 1 | 0 | 35 |
+| Errores (BUG) | 35 | 1 | 0 | 36 |
 | Refactorizaciones (REF) | 27 | 0 | 1 | 28 |
 | Funcionalidad faltante (FAL) | 10 | 1 | 2 | 13 |
 | Sugerencias (MEJ) | 10 | 0 | 6 | 16 |
@@ -119,6 +119,7 @@ Criterios de aceptación cumplidos: **89 de 103**. Están marcados uno por uno e
 | BUG-22, BUG-23, BUG-32 | ✅ | #12 (el 409 por DNI repetido, en #10) |
 | BUG-26 | ✅ | #11 |
 | BUG-35 | 🟡 | #4. Quedan solo vulnerabilidades moderadas, sin corrección compatible |
+| BUG-36 | ✅ | #19. Encontrado al escribir la guía: `updatedAt` de las órdenes salía corrido si la API no corría en UTC |
 
 ### Refactorizaciones
 
@@ -208,6 +209,7 @@ De las 47 reglas relevadas, 46 se cumplen. Las tablas de la sección 4 del anál
 | #16 | Tests unitarios, cobertura mínima y README | HU-31, HU-34 | 245 / 180 |
 | #17 | Estado, cabeceras, CORS y logs | HU-35 | 253 / 192 |
 | #18 | [Guía del backend para el frontend](guia-frontend.md) | — | 253 / 192 |
+| #19 | Fecha de modificación con zona horaria | — | 253 / 196 |
 
 Los PR #1 a #3 son anteriores al análisis.
 
@@ -218,5 +220,6 @@ Los PR #1 a #3 son anteriores al análisis.
 | `InitialSchema` | #4 | Esquema original | ✅ Registrada el 31/12/2026 |
 | `DeliveryAndCancellation` | #11 | Fecha real de entrega y motivo de cancelación | ✅ Aplicada el 31/12/2026 |
 | `StockMovements` | #12 | Movimientos de stock y baja de repuestos | ✅ Aplicada el 31/12/2026 |
+| `OrderModifyDateWithTimeZone` | #19 | Zona horaria en la fecha de modificación de las órdenes | ✅ Aplicada el 01/01/2027 |
 
 Cada migración se aplica **antes** de usar la versión que la necesita: `npm run migration:run`.

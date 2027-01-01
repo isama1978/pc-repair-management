@@ -194,7 +194,6 @@ Los buscadores por texto (`search`, `name`) encuentran partes del valor y no dis
 - Se envían como `2027-01-15` o con hora y zona.
 - **`deliveryDate` representa un día.** Si se envía `2027-01-15`, vuelve `2027-01-15T00:00:00.000Z`. Hay que mostrarla con `timeZone: 'UTC'`; en Argentina, la hora local mostraría el día anterior.
 - **Los filtros `from` y `to` sin hora toman el día en UTC**, con ambos extremos incluidos. Para usar el día local hay que enviar el instante exacto, por ejemplo con `date.toISOString()`.
-- Si se ejecuta el backend fuera de Docker en una máquina que no está en UTC, `updatedAt` de las órdenes sale corrido por la diferencia horaria. En Docker y en la demo es correcto.
 
 ### Errores
 

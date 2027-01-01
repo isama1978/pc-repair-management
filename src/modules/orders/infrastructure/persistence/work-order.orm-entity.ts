@@ -80,12 +80,7 @@ export class WorkOrderOrmEntity {
   @CreateDateColumn({ name: 'entry_date', type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({
-    name: 'modify_date',
-    type: 'timestamp',
-    nullable: false, // 👈 Queremos que siempre tenga un valor
-    default: () => 'CURRENT_TIMESTAMP', // 👈 Para registros nuevos y existentes
-  })
+  @UpdateDateColumn({ name: 'modify_date', type: 'timestamptz' })
   updatedAt: Date;
 
   @Column({ name: 'delivery_date', type: 'timestamptz', nullable: true })
